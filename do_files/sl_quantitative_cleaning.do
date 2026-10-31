@@ -19,6 +19,8 @@
 
 clear all
 
+cap log close
+
 log using "logs/sl_quantitative.log", replace
 
 local raw   "data/sl_quantitative_raw.dta"
@@ -97,6 +99,14 @@ label variable medspend_k_cap "Medical spending, capped at p99 (thousands of 199
 // tail, so it is built from the uncapped dollars.
 gen double ln_medspend = ln(1 + medspend)
 label variable ln_medspend "Log of one plus medical spending (1999 $)"
+
+// Version 3: quadratic model
+gen double medspend_k_cap_sq = medspend_k_cap * medspend_k_cap
+label variable medspend_k_cap_sq "Medical spending capped squared"
+
+// Version 4: cubic model
+gen double medspend_k_cap_cb = medspend_k_cap_sq * medspend_k_cap
+label variable medspend_k_cap_cb "Medical spending capped cubed"
 
 // Summarize results for each regressor
 summarize medspend_k medspend_k_cap ln_medspend, detail

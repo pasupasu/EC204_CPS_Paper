@@ -1,4 +1,5 @@
-// Data cleaning pipeline for the simple linear regression
+// Data cleaning pipeline for the simple linear regression and the
+// difference-in-differences (own ESI x wife's ESI) job lock test
 //
 // NOTE: The paths to the data are directory relative, cd to the
 // directory first in stata, then run the do file.
@@ -10,6 +11,8 @@
 //   SEX      1 = male
 //   MARST    1 = married, spouse present
 //   GRPOWNLY 0 = NIU, 1 = no, 2 = yes
+//   GRPOWNLY_SP  GRPOWNLY of the spouse (IPUMS attached characteristic),
+//            missing if no spouse in the household
 //   GRPDEPLY 1 = no, 2 = yes, 9 = NIU
 //   NUMEMPS  0 = NIU, 1 = one, 2 = two, 3 = three or more
 //   MISH     1-8 = month in sample
@@ -46,14 +49,20 @@ use "`raw'", clear
 gen byte ownesi = (grpownly == 2)
 label variable ownesi "Own employer-sponsored insurance (year t)"
 
+// SpouseESI: 1 if the wife is policyholder of her own employer plan, so the
+// man could join her plan if he left his job. Missing if no spouse attached.
+gen byte spouse_esi = (grpownly_sp == 2) if !missing(grpownly_sp)
+label variable spouse_esi "Wife has own employer-sponsored insurance (year t)"
+
 *-------------------------------------------------------------------------------
 * 3. Restrict the year t sample
 *-------------------------------------------------------------------------------
 // Men
 keep if sex == 1
 
-// Married with spouse present in the household
+// Married with spouse present in the household, and spouse's coverage known
 keep if marst == 1
+drop if missing(spouse_esi)
 
 // Aged 25-54
 keep if inrange(age, 25, 54)
@@ -64,9 +73,8 @@ keep if inrange(classwly, 20, 28) & classwly != 26
 // Exactly one employer last year
 keep if numemps == 1
 
-// Drop men covered as a dependent on someone else's employer plan
-// and without a plan in their own name
-drop if grpdeply == 2 & grpownly != 2
+// Men covered only as a dependent on their wife's plan are kept: they are
+// the ownesi = 0, spouse_esi = 1 cell of the difference-in-differences.
 
 // Incoming rotation groups (first ASEC) with a valid person identifier
 keep if inrange(mish, 1, 4) & cpsidp != 0
@@ -99,6 +107,9 @@ drop if missing(jobchange)
 // Scan results
 tab year jobchange
 tab ownesi jobchange, row
+
+// Job change rates and cell sizes for the 2x2 difference-in-differences
+table ownesi spouse_esi, statistic(mean jobchange) statistic(frequency)
 
 // Convert existing variables to ideal types before storing
 compress

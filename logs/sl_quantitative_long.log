@@ -1,0 +1,334 @@
+-------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative_long.log
+  log type:  text
+ opened on:  31 Oct 2026, 15:33:35
+
+. 
+. local raw   "data/sl_quantitative_raw.dta"
+
+. local clean "data/sl_quantitative_long_clean.dta"
+
+. 
+. tempfile year_t1
+
+. 
+. *-------------------------------------------------------------------------------
+. * 1. Year t+1 records: outcome side of the link
+. *---    ----------------------------------------------------------------------------
+. use cpsidp year mish age sex race numemps using "`raw'", clear
+
+. 
+. // Returning rotation groups are in months-in-sample 5-8 in their second ASEC
+. keep if inrange(mish, 5, 8) & cpsidp != 0
+(609,244 observations deleted)
+
+. 
+. // Shift year back so it lines up with the year t record
+. replace year = year - 1
+(612,343 real changes made)
+
+. 
+. rename (mish age sex race numemps) =_t1
+
+. save `year_t1'
+file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .dta format
+
+. 
+. *-------------------------------------------------------------------------------
+. * 2. Restrict the year t sample
+. *-------------------------------------------------------------------------------
+. use "`raw'", clear
+
+. 
+. // Men
+. keep if sex == 1
+(625,717 observations deleted)
+
+. 
+. // Aged 26-64
+. keep if inrange(age, 26, 64)
+(305,759 observations deleted)
+
+. 
+. // Wage & salary workers last year (not self-employed, not armed forces).
+. keep if inrange(classwly, 20, 28) & classwly != 26
+(68,560 observations deleted)
+
+. 
+. // Exactly one employer last year (same baseline as the linked DiD model)
+. keep if numemps == 1
+(21,693 observations deleted)
+
+. 
+. // Policyholders of their own employer coverage
+. keep if grpownly == 2
+(72,350 observations deleted)
+
+. 
+. // Incoming rotation groups (first ASEC) with a valid person identifier
+. keep if inrange(mish, 1, 4) & cpsidp != 0
+(64,013 observations deleted)
+
+. 
+. *-------------------------------------------------------------------------------
+. * 3. Create x in year t
+. *-------------------------------------------------------------------------------
+. // Ensure that MOOP includes premiums (measured by HIPVAL)
+. count if moop < hipval
+  0
+
+. assert r(N) == 0
+
+. 
+. // Medical spending net of premiums, in constant 1999 dollars
+. gen double medspend = (moop - hipval) * cpi99
+
+. label variable medspend "Family non-premium medical OOP spending, year t (1999 $)"
+
+. 
+. *-------------------------------------------------------------------------------
+. * 4. Link to year t+1
+. *-------------------------------------------------------------------------------
+. merge 1:1 cpsidp year using `year_t1', keep(match) nogenerate
+(label MISH already defined)
+(label AGE already defined)
+(label SEX already defined)
+(label RACE already defined)
+
+    Result                      Number of obs
+    -----------------------------------------
+    Not matched                             0
+    Matched                            28,785  
+    -----------------------------------------
+
+. 
+. // Validate the link: same sex and race, age rises by 0-2 years
+. keep if sex_t1 == sex & race_t1 == race
+(391 observations deleted)
+
+. keep if inrange(age_t1 - age, 0, 2)
+(412 observations deleted)
+
+. 
+. // Final check: make sure links are properly implemented
+. count if mish_t1 == mish + 4
+  26,917
+
+. keep if mish_t1 == mish + 4
+(1,065 observations deleted)
+
+. 
+. *-------------------------------------------------------------------------------
+. * 5. Create y from year t+1
+. *-------------------------------------------------------------------------------
+. // JobChange: 1 if two or more employers, 0 if exactly one
+. gen byte jobchange = .
+(26,917 missing values generated)
+
+. replace jobchange = 1 if numemps_t1 >= 2 & numemps_t1 < .
+(1,725 real changes made)
+
+. replace jobchange = 0 if numemps_t1 == 1
+(24,320 real changes made)
+
+. label variable jobchange "Two or more employers in year t+1"
+
+. 
+. // Men with no employer in year t+1 (NUMEMPS NIU) have no defined outcome
+. drop if missing(jobchange)
+(872 observations deleted)
+
+. 
+. *-------------------------------------------------------------------------------
+. * 6. Final versions of x (built on the linked analysis sample)
+. *-------------------------------------------------------------------------------
+. // Check the distribution and zeroes for skewness
+. summarize medspend, detail
+
+       Family non-premium medical OOP spending, year t
+                          (1999 $)
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%        30.75              0
+10%        87.52              0       Obs              26,045
+25%      288.405              0       Sum of wgt.      26,045
+
+50%       828.75                      Mean           1625.744
+                        Largest       Std. dev.      2764.849
+75%       2086.4        87000.1
+90%       3938.4       109048.3       Variance        7644391
+95%         5474         112572       Skewness       14.81208
+99%     10117.24         133926       Kurtosis       499.0224
+
+. count if medspend == 0
+  842
+
+. tabstat medspend, statistics(p90 p95 p99 max) by(year)
+
+Summary for variables: medspend
+Group variable: year (survey year)
+
+    year |       p90       p95       p99       Max
+---------+----------------------------------------
+    2019 |    4110.6   5734.95  10422.36    133926
+    2020 |    4107.6      5868   10823.2     64548
+    2021 |   3851.12    5377.4    9885.4   80757.6
+    2022 |    3874.5      5535      9348   55534.5
+    2023 |  3762.512   5092.55   10071.3  109048.3
+    2024 |    3883.7    5360.6    9134.9   39274.6
+    2025 |    3929.4   5336.55     10089    112572
+---------+----------------------------------------
+   Total |    3938.4      5474  10117.24    133926
+--------------------------------------------------
+
+. 
+. // Cap at the 99th percentile of the linked sample
+. _pctile medspend, percentiles(99)
+
+. local cap = r(r1)
+
+. display "99th percentile cap: " %9.2f `cap'
+99th percentile cap:  10117.24
+
+. count if medspend > `cap'
+  260
+
+. 
+. gen double medspend_cap = min(medspend, `cap')
+
+. label variable medspend_cap "Medical spending, capped at p99 (1999 $)"
+
+. 
+. // Version 1.a: thousands of dollars, uncapped
+. gen double medspend_k = medspend / 1000
+
+. label variable medspend_k "Medical spending (thousands of 1999 $)"
+
+. 
+. // Version 1.b: thousands of dollars, capped
+. gen double medspend_k_cap = medspend_cap / 1000
+
+. label variable medspend_k_cap "Medical spending, capped at p99 (thousands of 1999 $)"
+
+. 
+. // Version 2: log of one plus spending, from the uncapped dollars
+. gen double ln_medspend = ln(1 + medspend)
+
+. label variable ln_medspend "Log of one plus medical spending (1999 $)"
+
+. 
+. // Version 3: quadratic model
+. gen double medspend_k_cap_sq = medspend_k_cap * medspend_k_cap
+
+. label variable medspend_k_cap_sq "Medical spending capped squared"
+
+. 
+. // Version 4: cubic model
+. gen double medspend_k_cap_cb = medspend_k_cap_sq * medspend_k_cap
+
+. label variable medspend_k_cap_cb "Medical spending capped cubed"
+
+. 
+. // Scan results
+. tab year jobchange
+
+           | Two or more employers
+    survey |      in year t+1
+      year |         0          1 |     Total
+-----------+----------------------+----------
+      2019 |     4,107        305 |     4,412 
+      2020 |     3,694        241 |     3,935 
+      2021 |     3,528        245 |     3,773 
+      2022 |     3,397        249 |     3,646 
+      2023 |     3,296        244 |     3,540 
+      2024 |     3,333        228 |     3,561 
+      2025 |     2,965        213 |     3,178 
+-----------+----------------------+----------
+     Total |    24,320      1,725 |    26,045 
+
+. summarize medspend_k medspend_k_cap ln_medspend, detail
+
+           Medical spending (thousands of 1999 $)
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%       .03075              0
+10%       .08752              0       Obs              26,045
+25%      .288405              0       Sum of wgt.      26,045
+
+50%       .82875                      Mean           1.625744
+                        Largest       Std. dev.      2.764849
+75%       2.0864        87.0001
+90%       3.9384       109.0483       Variance       7.644391
+95%        5.474        112.572       Skewness       14.81208
+99%     10.11724        133.926       Kurtosis       499.0224
+
+     Medical spending, capped at p99 (thousands of 1999
+                             $)
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%       .03075              0
+10%       .08752              0       Obs              26,045
+25%      .288405              0       Sum of wgt.      26,045
+
+50%       .82875                      Mean           1.550023
+                        Largest       Std. dev.      1.894633
+75%       2.0864       10.11724
+90%       3.9384       10.11724       Variance       3.589635
+95%        5.474       10.11724       Skewness       2.184364
+99%     10.11724       10.11724       Kurtosis       8.451299
+
+          Log of one plus medical spending (1999 $)
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%     3.457893              0
+10%     4.483229              0       Obs              26,045
+25%     5.667827              0       Sum of wgt.      26,045
+
+50%     6.721124                      Mean           6.446965
+                        Largest       Std. dev.      1.786707
+75%     7.643675       11.37368
+90%     8.278784       11.59956       Variance       3.192323
+95%     8.607948       11.63136       Skewness      -1.519519
+99%     9.222095       11.80505       Kurtosis       6.456026
+
+. tabstat medspend_k medspend_k_cap ln_medspend, statistics(n mean sd) by(jobchange)
+
+Summary statistics: N, Mean, SD
+Group variable: jobchange (Two or more employers in year t+1)
+
+jobchange |  medspe~k  me~k_cap  ln_med~d
+----------+------------------------------
+        0 |     24320     24320     24320
+          |  1.621555  1.545567  6.447905
+          |  2.780048   1.89065  1.781641
+----------+------------------------------
+        1 |      1725      1725      1725
+          |  1.684803  1.612851   6.43372
+          |  2.540918  1.949397  1.857145
+----------+------------------------------
+    Total |     26045     26045     26045
+          |  1.625744  1.550023  6.446965
+          |  2.764849  1.894633  1.786707
+-----------------------------------------
+
+. 
+. // Convert existing variables to ideal types before storing
+. compress
+  variable uhrsworkly was int now byte
+  (26,045 bytes saved)
+
+. save "`clean'", replace
+file data/sl_quantitative_long_clean.dta saved
+
+. 
+. log close
+      name:  <unnamed>
+       log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative_long.log
+  log type:  text
+ closed on:  31 Oct 2026, 15:33:36
+-------------------------------------------------------------------------------------------------------------------

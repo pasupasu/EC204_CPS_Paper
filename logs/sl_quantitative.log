@@ -1,8 +1,8 @@
--------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- opened on:  10 Oct 2026, 15:21:34
+ opened on:  31 Oct 2026, 15:11:48
 
 . 
 . local raw   "data/sl_quantitative_raw.dta"
@@ -163,6 +163,18 @@ Group variable: year (survey year)
 . label variable ln_medspend "Log of one plus medical spending (1999 $)"
 
 . 
+. // Version 3: quadratic model
+. gen double medspend_k_cap_sq = medspend_k_cap * medspend_k_cap
+
+. label variable medspend_k_cap_sq "Medical spending capped squared"
+
+. 
+. // Version 4: cubic model
+. gen double medspend_k_cap_cb = medspend_k_cap_sq * medspend_k_cap
+
+. label variable medspend_k_cap_cb "Medical spending capped cubed"
+
+. 
 . // Summarize results for each regressor
 . summarize medspend_k medspend_k_cap ln_medspend, detail
 
@@ -247,5 +259,5 @@ file data/sl_quantitative_clean.dta saved
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- closed on:  10 Oct 2026, 15:21:35
--------------------------------------------------------------------------------------------------------------------
+ closed on:  31 Oct 2026, 15:11:50
+--------------------------------------------------------------------------------------------------------------------------------
