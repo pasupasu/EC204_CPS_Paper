@@ -1,11 +1,11 @@
--------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative_long.log
   log type:  text
- opened on:  31 Oct 2026, 15:33:35
+ opened on:   1 Nov 2026, 15:39:05
 
 . 
-. local raw   "data/sl_quantitative_raw.dta"
+. local raw   "data/raw.dta"
 
 . local clean "data/sl_quantitative_long_clean.dta"
 
@@ -16,23 +16,23 @@
 . *-------------------------------------------------------------------------------
 . * 1. Year t+1 records: outcome side of the link
 . *---    ----------------------------------------------------------------------------
-. use cpsidp year mish age sex race numemps using "`raw'", clear
+. use cpsidv year asecoverh age sex race numemps using "`raw'", clear
 
 . 
-. // Returning rotation groups are in months-in-sample 5-8 in their second ASEC
-. keep if inrange(mish, 5, 8) & cpsidp != 0
-(609,244 observations deleted)
+. // Any record with a valid person identifier can be the second ASEC of a link
+. keep if cpsidv != 0
+(0 observations deleted)
 
 . 
 . // Shift year back so it lines up with the year t record
 . replace year = year - 1
-(612,343 real changes made)
+(1,221,587 real changes made)
 
 . 
-. rename (mish age sex race numemps) =_t1
+. rename (asecoverh age sex race numemps) =_t1
 
 . save `year_t1'
-file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .dta format
+file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_04014.000001 saved as .dta format
 
 . 
 . *-------------------------------------------------------------------------------
@@ -66,9 +66,12 @@ file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .
 (72,350 observations deleted)
 
 . 
-. // Incoming rotation groups (first ASEC) with a valid person identifier
-. keep if inrange(mish, 1, 4) & cpsidp != 0
-(64,013 observations deleted)
+. // Valid person identifier. MISH is not used to pick first-ASEC records: IPUMS
+. // notes it is unreliable for ASEC oversample households (ASECOVERH = 1),
+. // which still link across ASECs on CPSIDV. No CPSIDV appears in more than
+. // two ASECs, so each man forms at most one t -> t+1 link.
+. keep if cpsidv != 0
+(0 observations deleted)
 
 . 
 . *-------------------------------------------------------------------------------
@@ -90,8 +93,10 @@ file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .
 . *-------------------------------------------------------------------------------
 . * 4. Link to year t+1
 . *-------------------------------------------------------------------------------
-. merge 1:1 cpsidp year using `year_t1', keep(match) nogenerate
-(label MISH already defined)
+. // CPSIDV is the IPUMS validated identifier: CPSIDP plus a check digit that
+. // changes when sex, race or age are inconsistent across survey months
+. merge 1:1 cpsidv year using `year_t1', keep(match) nogenerate
+(label ASECOVERH already defined)
 (label AGE already defined)
 (label SEX already defined)
 (label RACE already defined)
@@ -99,24 +104,35 @@ file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                            28,785  
+    Matched                            34,967  
     -----------------------------------------
 
 . 
-. // Validate the link: same sex and race, age rises by 0-2 years
-. keep if sex_t1 == sex & race_t1 == race
-(391 observations deleted)
-
-. keep if inrange(age_t1 - age, 0, 2)
-(412 observations deleted)
+. // CPSIDV already enforces matching sex and race
+. assert sex_t1 == sex & race_t1 == race
 
 . 
-. // Final check: make sure links are properly implemented
-. count if mish_t1 == mish + 4
-  26,917
+. // CPSIDV allows some implausible age changes, so require a rise of 0-2 years
+. keep if inrange(age_t1 - age, 0, 2)
+(18 observations deleted)
 
-. keep if mish_t1 == mish + 4
-(1,065 observations deleted)
+. 
+. // Final checks: oversample status is a household trait, so it must match,
+. // and each man appears in only one link
+. assert asecoverh_t1 == asecoverh
+
+. isid cpsidv
+
+. tab asecoverh
+
+    identifier for |
+ asec oversample - |
+         household |      Freq.     Percent        Cum.
+-------------------+-----------------------------------
+march basic sample |     26,374       75.46       75.46
+   asec oversample |      8,575       24.54      100.00
+-------------------+-----------------------------------
+             Total |     34,949      100.00
 
 . 
 . *-------------------------------------------------------------------------------
@@ -124,20 +140,20 @@ file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .
 . *-------------------------------------------------------------------------------
 . // JobChange: 1 if two or more employers, 0 if exactly one
 . gen byte jobchange = .
-(26,917 missing values generated)
+(34,949 missing values generated)
 
 . replace jobchange = 1 if numemps_t1 >= 2 & numemps_t1 < .
-(1,725 real changes made)
+(2,218 real changes made)
 
 . replace jobchange = 0 if numemps_t1 == 1
-(24,320 real changes made)
+(31,632 real changes made)
 
 . label variable jobchange "Two or more employers in year t+1"
 
 . 
 . // Men with no employer in year t+1 (NUMEMPS NIU) have no defined outcome
 . drop if missing(jobchange)
-(872 observations deleted)
+(1,099 observations deleted)
 
 . 
 . *-------------------------------------------------------------------------------
@@ -152,18 +168,18 @@ file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_00454.000001 saved as .
       Percentiles      Smallest
  1%            0              0
  5%        30.75              0
-10%        87.52              0       Obs              26,045
-25%      288.405              0       Sum of wgt.      26,045
+10%       89.976              0       Obs              33,850
+25%        293.4              0       Sum of wgt.      33,850
 
-50%       828.75                      Mean           1625.744
-                        Largest       Std. dev.      2764.849
+50%     831.7525                      Mean           1640.949
+                        Largest       Std. dev.      2731.867
 75%       2086.4        87000.1
-90%       3938.4       109048.3       Variance        7644391
-95%         5474         112572       Skewness       14.81208
-99%     10117.24         133926       Kurtosis       499.0224
+90%         3978       100921.5       Variance        7463096
+95%         5542       109048.3       Skewness       11.91246
+99%        10455         112572       Kurtosis       325.8784
 
 . count if medspend == 0
-  842
+  1,118
 
 . tabstat medspend, statistics(p90 p95 p99 max) by(year)
 
@@ -172,15 +188,15 @@ Group variable: year (survey year)
 
     year |       p90       p95       p99       Max
 ---------+----------------------------------------
-    2019 |    4110.6   5734.95  10422.36    133926
-    2020 |    4107.6      5868   10823.2     64548
-    2021 |   3851.12    5377.4    9885.4   80757.6
-    2022 |    3874.5      5535      9348   55534.5
-    2023 |  3762.512   5092.55   10071.3  109048.3
-    2024 |    3883.7    5360.6    9134.9   39274.6
-    2025 |    3929.4   5336.55     10089    112572
+    2019 |   4143.75    5768.1  10422.36   67692.3
+    2020 |    4140.2      5868   11018.8     64548
+    2021 |  3806.684    5409.6  10262.14   80757.6
+    2022 |    3874.5      5535      9348  100921.5
+    2023 |  3746.865    5177.9     10242  109048.3
+    2024 |   4020.45  5565.725     10940   52238.5
+    2025 |    3982.5   5442.75   10938.6    112572
 ---------+----------------------------------------
-   Total |    3938.4      5474  10117.24    133926
+   Total |      3978      5542     10455    112572
 --------------------------------------------------
 
 . 
@@ -190,10 +206,10 @@ Group variable: year (survey year)
 . local cap = r(r1)
 
 . display "99th percentile cap: " %9.2f `cap'
-99th percentile cap:  10117.24
+99th percentile cap:  10455.00
 
 . count if medspend > `cap'
-  260
+  338
 
 . 
 . gen double medspend_cap = min(medspend, `cap')
@@ -238,15 +254,15 @@ Group variable: year (survey year)
     survey |      in year t+1
       year |         0          1 |     Total
 -----------+----------------------+----------
-      2019 |     4,107        305 |     4,412 
-      2020 |     3,694        241 |     3,935 
-      2021 |     3,528        245 |     3,773 
-      2022 |     3,397        249 |     3,646 
-      2023 |     3,296        244 |     3,540 
-      2024 |     3,333        228 |     3,561 
-      2025 |     2,965        213 |     3,178 
+      2019 |     5,270        392 |     5,662 
+      2020 |     4,721        312 |     5,033 
+      2021 |     4,637        326 |     4,963 
+      2022 |     4,448        307 |     4,755 
+      2023 |     4,326        326 |     4,652 
+      2024 |     4,351        277 |     4,628 
+      2025 |     3,879        278 |     4,157 
 -----------+----------------------+----------
-     Total |    24,320      1,725 |    26,045 
+     Total |    31,632      2,218 |    33,850 
 
 . summarize medspend_k medspend_k_cap ln_medspend, detail
 
@@ -255,15 +271,15 @@ Group variable: year (survey year)
       Percentiles      Smallest
  1%            0              0
  5%       .03075              0
-10%       .08752              0       Obs              26,045
-25%      .288405              0       Sum of wgt.      26,045
+10%      .089976              0       Obs              33,850
+25%        .2934              0       Sum of wgt.      33,850
 
-50%       .82875                      Mean           1.625744
-                        Largest       Std. dev.      2.764849
+50%     .8317525                      Mean           1.640949
+                        Largest       Std. dev.      2.731867
 75%       2.0864        87.0001
-90%       3.9384       109.0483       Variance       7.644391
-95%        5.474        112.572       Skewness       14.81208
-99%     10.11724        133.926       Kurtosis       499.0224
+90%        3.978       100.9215       Variance       7.463096
+95%        5.542       109.0483       Skewness       11.91246
+99%       10.455        112.572       Kurtosis       325.8784
 
      Medical spending, capped at p99 (thousands of 1999
                              $)
@@ -271,30 +287,30 @@ Group variable: year (survey year)
       Percentiles      Smallest
  1%            0              0
  5%       .03075              0
-10%       .08752              0       Obs              26,045
-25%      .288405              0       Sum of wgt.      26,045
+10%      .089976              0       Obs              33,850
+25%        .2934              0       Sum of wgt.      33,850
 
-50%       .82875                      Mean           1.550023
-                        Largest       Std. dev.      1.894633
-75%       2.0864       10.11724
-90%       3.9384       10.11724       Variance       3.589635
-95%        5.474       10.11724       Skewness       2.184364
-99%     10.11724       10.11724       Kurtosis       8.451299
+50%     .8317525                      Mean           1.564535
+                        Largest       Std. dev.      1.931854
+75%       2.0864         10.455
+90%        3.978         10.455       Variance        3.73206
+95%        5.542         10.455       Skewness       2.245893
+99%       10.455         10.455       Kurtosis       8.822945
 
           Log of one plus medical spending (1999 $)
 -------------------------------------------------------------
       Percentiles      Smallest
  1%            0              0
  5%     3.457893              0
-10%     4.483229              0       Obs              26,045
-25%     5.667827              0       Sum of wgt.      26,045
+10%     4.510596              0       Obs              33,850
+25%     5.684939              0       Sum of wgt.      33,850
 
-50%     6.721124                      Mean           6.446965
-                        Largest       Std. dev.      1.786707
+50%     6.724736                      Mean           6.451139
+                        Largest       Std. dev.      1.794082
 75%     7.643675       11.37368
-90%     8.278784       11.59956       Variance       3.192323
-95%     8.607948       11.63136       Skewness      -1.519519
-99%     9.222095       11.80505       Kurtosis       6.456026
+90%     8.288786       11.52211       Variance       3.218729
+95%     8.620291       11.59956       Skewness       -1.52965
+99%     9.254931       11.63136       Kurtosis       6.486261
 
 . tabstat medspend_k medspend_k_cap ln_medspend, statistics(n mean sd) by(jobchange)
 
@@ -303,24 +319,24 @@ Group variable: jobchange (Two or more employers in year t+1)
 
 jobchange |  medspe~k  me~k_cap  ln_med~d
 ----------+------------------------------
-        0 |     24320     24320     24320
-          |  1.621555  1.545567  6.447905
-          |  2.780048   1.89065  1.781641
+        0 |     31632     31632     31632
+          |  1.633034  1.557887  6.449772
+          |  2.728816  1.925061  1.789811
 ----------+------------------------------
-        1 |      1725      1725      1725
-          |  1.684803  1.612851   6.43372
-          |  2.540918  1.949397  1.857145
+        1 |      2218      2218      2218
+          |  1.753828  1.659332  6.470636
+          |   2.77318  2.024332  1.854223
 ----------+------------------------------
-    Total |     26045     26045     26045
-          |  1.625744  1.550023  6.446965
-          |  2.764849  1.894633  1.786707
+    Total |     33850     33850     33850
+          |  1.640949  1.564535  6.451139
+          |  2.731867  1.931854  1.794082
 -----------------------------------------
 
 . 
 . // Convert existing variables to ideal types before storing
 . compress
   variable uhrsworkly was int now byte
-  (26,045 bytes saved)
+  (33,850 bytes saved)
 
 . save "`clean'", replace
 file data/sl_quantitative_long_clean.dta saved
@@ -330,5 +346,5 @@ file data/sl_quantitative_long_clean.dta saved
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative_long.log
   log type:  text
- closed on:  31 Oct 2026, 15:33:36
--------------------------------------------------------------------------------------------------------------------
+ closed on:   1 Nov 2026, 15:39:06
+--------------------------------------------------------------------------------------------------------------------------------------------------

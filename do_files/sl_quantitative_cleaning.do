@@ -4,7 +4,7 @@
 // NOTE: The paths to the data are directory relative, cd to the
 // directory first in stata, then run the do file.
 //
-// Input:  data/sl_quantitative_raw.dta    (IPUMS CPS ASEC, 2019-2026)
+// Input:  data/raw.dta    (IPUMS CPS ASEC, 2019-2026)
 // Output: data/sl_quantitative_clean.dta  (one row per man, first appearance)
 //
 // IPUMS codes used below:
@@ -23,7 +23,7 @@ cap log close
 
 log using "logs/sl_quantitative.log", replace
 
-local raw   "data/sl_quantitative_raw.dta"
+local raw   "data/raw.dta"
 local clean "data/sl_quantitative_clean.dta"
 
 use "`raw'", clear

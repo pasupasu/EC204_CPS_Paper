@@ -4,7 +4,7 @@
 // NOTE: The paths to the data are directory relative, cd to the
 // directory first in stata, then run the do file.
 //
-// Input:  data/simple_linear_data_raw.dta  (IPUMS CPS ASEC, 2019-2026)
+// Input:  data/raw.dta  (IPUMS CPS ASEC, 2019-2026)
 // Output: data/simple_linear_data_clean.dta   (one row per linked man, year t -> t+1)
 //
 // IPUMS codes used below:
@@ -15,13 +15,13 @@
 //            missing if no spouse in the household
 //   GRPDEPLY 1 = no, 2 = yes, 9 = NIU
 //   NUMEMPS  0 = NIU, 1 = one, 2 = two, 3 = three or more
-//   MISH     1-8 = month in sample
+//   ASECOVERH 0 = regular ASEC household, 1 = ASEC oversample household
 
 clear all
 
 log using "logs/simple_linear.log", replace
 
-local raw   "data/simple_linear_data_raw.dta"
+local raw   "data/raw.dta"
 local clean "data/simple_linear_data_clean.dta"
 
 tempfile year_t1
@@ -29,15 +29,15 @@ tempfile year_t1
 *-------------------------------------------------------------------------------
 * Year t+1 records: outcome side of the link
 *-------------------------------------------------------------------------------
-use cpsidp year mish age sex race numemps using "`raw'", clear
+use cpsidv year asecoverh age sex race numemps using "`raw'", clear
 
-// Returning rotation groups are in months-in-sample 5-8 in their second ASEC
-keep if inrange(mish, 5, 8) & cpsidp != 0
+// Any record with a valid person identifier can be the second ASEC of a link
+keep if cpsidv != 0
 
 // Shift year back so it lines up with the year t record
 replace year = year - 1
 
-rename (mish age sex race numemps) =_t1
+rename (asecoverh age sex race numemps) =_t1
 save `year_t1'
 
 *-------------------------------------------------------------------------------
@@ -73,24 +73,27 @@ keep if inrange(classwly, 20, 28) & classwly != 26
 // Exactly one employer last year
 keep if numemps == 1
 
-// Men covered only as a dependent on their wife's plan are kept: they are
-// the ownesi = 0, spouse_esi = 1 cell of the difference-in-differences.
-
-// Incoming rotation groups (first ASEC) with a valid person identifier
-keep if inrange(mish, 1, 4) & cpsidp != 0
+// Valid person identifier
+keep if cpsidv != 0
 
 *-------------------------------------------------------------------------------
 * 4. Link to year t+1
 *-------------------------------------------------------------------------------
-merge 1:1 cpsidp year using `year_t1', keep(match) nogenerate
+// CPSIDV is the IPUMS validated identifier: CPSIDP plus a check digit that
+// changes when sex, race or age are inconsistent across survey months
+merge 1:1 cpsidv year using `year_t1', keep(match) nogenerate
 
-// Validate the link: same sex and race, age rises by 0-2 years
-keep if sex_t1 == sex & race_t1 == race
+// CPSIDV already enforces matching sex and race
+assert sex_t1 == sex & race_t1 == race
+
+// CPSIDV allows some implausible age changes, so require a rise of 0-2 years
 keep if inrange(age_t1 - age, 0, 2)
 
-// Final check: make sure links are properly implemented
-count if mish_t1 == mish + 4
-keep if mish_t1 == mish + 4
+// Final checks: oversample status is a household trait, so it must match,
+// and each man appears in only one link
+assert asecoverh_t1 == asecoverh
+isid cpsidv
+tab asecoverh
 
 *-------------------------------------------------------------------------------
 * 5. Create y from year t+1

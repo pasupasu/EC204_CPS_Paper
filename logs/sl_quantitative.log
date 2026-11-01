@@ -1,11 +1,11 @@
---------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- opened on:  31 Oct 2026, 15:11:48
+ opened on:   1 Nov 2026, 15:39:08
 
 . 
-. local raw   "data/sl_quantitative_raw.dta"
+. local raw   "data/raw.dta"
 
 . local clean "data/sl_quantitative_clean.dta"
 
@@ -249,7 +249,8 @@ jobchange |  medspe~k  me~k_cap  ln_med~d
 . 
 . // Convert existing variables to ideal types before storing
 . compress
-  (0 bytes saved)
+  variable uhrsworkly was int now byte
+  (109,794 bytes saved)
 
 . save "`clean'", replace
 file data/sl_quantitative_clean.dta saved
@@ -259,5 +260,5 @@ file data/sl_quantitative_clean.dta saved
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- closed on:  31 Oct 2026, 15:11:50
---------------------------------------------------------------------------------------------------------------------------------
+ closed on:   1 Nov 2026, 15:39:09
+--------------------------------------------------------------------------------------------------------------------------------------------------

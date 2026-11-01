@@ -1,12 +1,11 @@
---------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  /Users/pasutalur/Documents/EC204/EC20
-> 4_CPS_Paper/logs/simple_linear.log
+       log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/simple_linear.log
   log type:  text
- opened on:  31 Oct 2026, 15:30:04
+ opened on:   1 Nov 2026, 15:39:03
 
 . 
-. local raw   "data/simple_linear_data_raw.dta"
+. local raw   "data/raw.dta"
 
 . local clean "data/simple_linear_data_clean.dta"
 
@@ -14,75 +13,57 @@
 . tempfile year_t1
 
 . 
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . * Year t+1 records: outcome side of the link
-. *-----------------------------------------------
-> --------------------------------
-. use cpsidp year mish age sex race numemps using 
-> "`raw'", clear
+. *-------------------------------------------------------------------------------
+. use cpsidv year asecoverh age sex race numemps using "`raw'", clear
 
 . 
-. // Returning rotation groups are in months-in-sa
-> mple 5-8 in their second ASEC
-. keep if inrange(mish, 5, 8) & cpsidp != 0
-(609,244 observations deleted)
+. // Any record with a valid person identifier can be the second ASEC of a link
+. keep if cpsidv != 0
+(0 observations deleted)
 
 . 
-. // Shift year back so it lines up with the year 
-> t record
+. // Shift year back so it lines up with the year t record
 . replace year = year - 1
-(612,343 real changes made)
+(1,221,587 real changes made)
 
 . 
-. rename (mish age sex race numemps) =_t1
+. rename (asecoverh age sex race numemps) =_t1
 
 . save `year_t1'
-file
-    /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000
-    > gn/T//S_82242.000001 saved as .dta format
+file /var/folders/bc/l31sgr_n5w5btyg2k_51wz700000gn/T//S_04014.000001 saved as .dta format
 
 . 
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . * 2. Create x in year t
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . use "`raw'", clear
 
 . 
-. // OwnESI: 1 if GRPOWNLY is yes, 0 if no or not 
-> in universe
+. // OwnESI: 1 if GRPOWNLY is yes, 0 if no or not in universe
 . gen byte ownesi = (grpownly == 2)
 
-. label variable ownesi "Own employer-sponsored in
-> surance (year t)"
+. label variable ownesi "Own employer-sponsored insurance (year t)"
 
 . 
-. // SpouseESI: 1 if the wife is policyholder of h
-> er own employer plan, so the
-. // man could join her plan if he left his job. M
-> issing if no spouse attached.
-. gen byte spouse_esi = (grpownly_sp == 2) if !mis
-> sing(grpownly_sp)
+. // SpouseESI: 1 if the wife is policyholder of her own employer plan, so the
+. // man could join her plan if he left his job. Missing if no spouse attached.
+. gen byte spouse_esi = (grpownly_sp == 2) if !missing(grpownly_sp)
 (668,445 missing values generated)
 
-. label variable spouse_esi "Wife has own employer
-> -sponsored insurance (year t)"
+. label variable spouse_esi "Wife has own employer-sponsored insurance (year t)"
 
 . 
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . * 3. Restrict the year t sample
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . // Men
 . keep if sex == 1
 (625,717 observations deleted)
 
 . 
-. // Married with spouse present in the household,
->  and spouse's coverage known
+. // Married with spouse present in the household, and spouse's coverage known
 . keep if marst == 1
 (351,562 observations deleted)
 
@@ -95,10 +76,8 @@ file
 (111,018 observations deleted)
 
 . 
-. // Wage & salary workers last year (not self-emp
-> loyed, not armed forces).
-. keep if inrange(classwly, 20, 28) & classwly != 
-> 26
+. // Wage & salary workers last year (not self-employed, not armed forces).
+. keep if inrange(classwly, 20, 28) & classwly != 26
 (22,313 observations deleted)
 
 . 
@@ -107,25 +86,24 @@ file
 (10,599 observations deleted)
 
 . 
-. // Men covered only as a dependent on their wife
-> 's plan are kept: they are
-. // the ownesi = 0, spouse_esi = 1 cell of the di
-> fference-in-differences.
+. // Men covered only as a dependent on their wife's plan are kept: they are
+. // the ownesi = 0, spouse_esi = 1 cell of the difference-in-differences.
 . 
-. // Incoming rotation groups (first ASEC) with a 
-> valid person identifier
-. keep if inrange(mish, 1, 4) & cpsidp != 0
-(50,369 observations deleted)
+. // Valid person identifier. MISH is not used to pick first-ASEC records: IPUMS
+. // notes it is unreliable for ASEC oversample households (ASECOVERH = 1),
+. // which still link across ASECs on CPSIDV. No CPSIDV appears in more than
+. // two ASECs, so each man forms at most one t -> t+1 link.
+. keep if cpsidv != 0
+(0 observations deleted)
 
 . 
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . * 4. Link to year t+1
-. *-----------------------------------------------
-> --------------------------------
-. merge 1:1 cpsidp year using `year_t1', keep(matc
-> h) nogenerate
-(label MISH already defined)
+. *-------------------------------------------------------------------------------
+. // CPSIDV is the IPUMS validated identifier: CPSIDP plus a check digit that
+. // changes when sex, race or age are inconsistent across survey months
+. merge 1:1 cpsidv year using `year_t1', keep(match) nogenerate
+(label ASECOVERH already defined)
 (label AGE already defined)
 (label SEX already defined)
 (label RACE already defined)
@@ -133,53 +111,56 @@ file
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                            20,990  
+    Matched                            27,320  
     -----------------------------------------
 
 . 
-. // Validate the link: same sex and race, age ris
-> es by 0-2 years
-. keep if sex_t1 == sex & race_t1 == race
-(264 observations deleted)
+. // CPSIDV already enforces matching sex and race
+. assert sex_t1 == sex & race_t1 == race
 
+. 
+. // CPSIDV allows some implausible age changes, so require a rise of 0-2 years
 . keep if inrange(age_t1 - age, 0, 2)
-(268 observations deleted)
+(13 observations deleted)
 
 . 
-. // Final check: make sure links are properly imp
-> lemented
-. count if mish_t1 == mish + 4
-  19,394
+. // Final checks: oversample status is a household trait, so it must match,
+. // and each man appears in only one link
+. assert asecoverh_t1 == asecoverh
 
-. keep if mish_t1 == mish + 4
-(1,064 observations deleted)
+. isid cpsidv
+
+. tab asecoverh
+
+    identifier for |
+ asec oversample - |
+         household |      Freq.     Percent        Cum.
+-------------------+-----------------------------------
+march basic sample |     18,934       69.34       69.34
+   asec oversample |      8,373       30.66      100.00
+-------------------+-----------------------------------
+             Total |     27,307      100.00
 
 . 
-. *-----------------------------------------------
-> --------------------------------
+. *-------------------------------------------------------------------------------
 . * 5. Create y from year t+1
-. *-----------------------------------------------
-> --------------------------------
-. // JobChange: 1 if two or more employers, 0 if e
-> xactly one
+. *-------------------------------------------------------------------------------
+. // JobChange: 1 if two or more employers, 0 if exactly one
 . gen byte jobchange = .
-(19,394 missing values generated)
+(27,307 missing values generated)
 
-. replace jobchange = 1 if numemps_t1 >= 2 & numem
-> ps_t1 < .
-(1,387 real changes made)
+. replace jobchange = 1 if numemps_t1 >= 2 & numemps_t1 < .
+(1,935 real changes made)
 
 . replace jobchange = 0 if numemps_t1 == 1
-(17,591 real changes made)
+(24,766 real changes made)
 
-. label variable jobchange "Two or more employers 
-> in year t+1"
+. label variable jobchange "Two or more employers in year t+1"
 
 . 
-. // Men with no employer in year t+1 (NUMEMPS NIU
-> ) have no defined outcome
+. // Men with no employer in year t+1 (NUMEMPS NIU) have no defined outcome
 . drop if missing(jobchange)
-(416 observations deleted)
+(606 observations deleted)
 
 . 
 . // Scan results
@@ -189,15 +170,15 @@ file
     survey |      in year t+1
       year |         0          1 |     Total
 -----------+----------------------+----------
-      2019 |     3,013        262 |     3,275 
-      2020 |     2,658        216 |     2,874 
-      2021 |     2,540        196 |     2,736 
-      2022 |     2,476        206 |     2,682 
-      2023 |     2,448        195 |     2,643 
-      2024 |     2,401        168 |     2,569 
-      2025 |     2,055        144 |     2,199 
+      2019 |     4,182        380 |     4,562 
+      2020 |     3,662        291 |     3,953 
+      2021 |     3,637        281 |     3,918 
+      2022 |     3,502        269 |     3,771 
+      2023 |     3,424        263 |     3,687 
+      2024 |     3,430        236 |     3,666 
+      2025 |     2,929        215 |     3,144 
 -----------+----------------------+----------
-     Total |    17,591      1,387 |    18,978 
+     Total |    24,766      1,935 |    26,701 
 
 . tab ownesi jobchange, row
 
@@ -214,20 +195,18 @@ employer-s |
  insurance |      in year t+1
   (year t) |         0          1 |     Total
 -----------+----------------------+----------
-         0 |     6,155        557 |     6,712 
-           |     91.70       8.30 |    100.00 
+         0 |     8,866        798 |     9,664 
+           |     91.74       8.26 |    100.00 
 -----------+----------------------+----------
-         1 |    11,436        830 |    12,266 
-           |     93.23       6.77 |    100.00 
+         1 |    15,900      1,137 |    17,037 
+           |     93.33       6.67 |    100.00 
 -----------+----------------------+----------
-     Total |    17,591      1,387 |    18,978 
-           |     92.69       7.31 |    100.00 
+     Total |    24,766      1,935 |    26,701 
+           |     92.75       7.25 |    100.00 
 
 . 
-. // Job change rates and cell sizes for the 2x2 d
-> ifference-in-differences
-. table ownesi spouse_esi, statistic(mean jobchang
-> e) statistic(frequency)
+. // Job change rates and cell sizes for the 2x2 difference-in-differences
+. table ownesi spouse_esi, statistic(mean jobchange) statistic(frequency)
 
 ---------------------------------------------------------------------------------------------------
                                           |    Wife has own employer-sponsored insurance (year t)  
@@ -235,21 +214,21 @@ employer-s |
 ------------------------------------------+--------------------------------------------------------
 Own employer-sponsored insurance (year t) |                                                        
   0                                       |                                                        
-    Mean                                  |          .0880919           .0791667           .0829857
-    Frequency                             |             2,872              3,840              6,712
+    Mean                                  |          .0883497           .0778093           .0825745
+    Frequency                             |             4,369              5,295              9,664
   1                                       |                                                        
-    Mean                                  |          .0656857           .0721294           .0676667
-    Frequency                             |             8,495              3,771             12,266
+    Mean                                  |           .066052           .0683376           .0667371
+    Frequency                             |            11,930              5,107             17,037
   Total                                   |                                                        
-    Mean                                  |          .0713469           .0756799           .0730846
-    Frequency                             |            11,367              7,611             18,978
+    Mean                                  |           .072029            .073159           .0724692
+    Frequency                             |            16,299             10,402             26,701
 ---------------------------------------------------------------------------------------------------
 
 . 
-. // Convert existing variables to ideal types bef
-> ore storing
+. // Convert existing variables to ideal types before storing
 . compress
-  (0 bytes saved)
+  variable uhrsworkly was int now byte
+  (26,701 bytes saved)
 
 . save "`clean'", replace
 file data/simple_linear_data_clean.dta saved
@@ -257,8 +236,7 @@ file data/simple_linear_data_clean.dta saved
 . 
 . log close
       name:  <unnamed>
-       log:  /Users/pasutalur/Documents/EC204/EC20
-> 4_CPS_Paper/logs/simple_linear.log
+       log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/simple_linear.log
   log type:  text
- closed on:  31 Oct 2026, 15:30:05
---------------------------------------------------
+ closed on:   1 Nov 2026, 15:39:04
+--------------------------------------------------------------------------------------------------------------------------------------------------
