@@ -1,1 +1,9 @@
 data/raw.dta
+
+data/simple_linear_data_raw.dta
+data/sl_quantitative_raw.dta
+
+# Keep datasets and machine-specific files local.
+/data/
+*.dta
+.DS_Store

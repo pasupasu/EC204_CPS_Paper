@@ -1,0 +1,27 @@
+{\rtf1\fs24
+\trowd\trgaph75\trleft-75\intbl\trqc\clbrdrt\brdrs\cellx3168\clbrdrt\brdrs\cellx5040\clbrdrt\brdrs\cellx8352\clbrdrt\brdrs\cellx11376
+\ql \cell\qc (1)\cell\qc (2)\cell\qc (3)\cell\row
+\trowd\trgaph75\trleft-75\trqc\cellx3168\cellx5040\cellx8352\cellx11376
+\trowd\trgaph75\trleft-75\trqc\clbrdrb\brdrs\cellx3168\clbrdrb\brdrs\cellx5040\clbrdrb\brdrs\cellx8352\clbrdrb\brdrs\cellx11376
+\ql VARIABLES\cell\qc own_only\cell\qc interaction_unadjusted\cell\qc interaction_adjusted\cell\row
+\trowd\trgaph75\trleft-75\trqc\cellx3168\cellx5040\cellx8352\cellx11376
+\ql \cell\qc \cell\qc \cell\qc \cell\row
+\ql 1.ownesi\cell\qc -0.017192***\cell\qc -0.025881***\cell\qc -0.021152***\cell\row
+\ql \cell\qc (0.003457)\cell\qc (0.005110)\cell\qc (0.005914)\cell\row
+\ql 1.spouse_esi\cell\qc \cell\qc -0.014147**\cell\qc -0.013460**\cell\row
+\ql \cell\qc \cell\qc (0.005880)\cell\qc (0.006357)\cell\row
+\ql 1.ownesi#1.spouse_esi\cell\qc \cell\qc 0.016305**\cell\qc 0.012171\cell\row
+\ql \cell\qc \cell\qc (0.007225)\cell\qc (0.007629)\cell\row
+\ql Constant\cell\qc 0.083890***\cell\qc 0.091931***\cell\qc 0.355347***\cell\row
+\ql \cell\qc (0.002882)\cell\qc (0.004578)\cell\qc (0.061601)\cell\row
+\ql \cell\qc \cell\qc \cell\qc \cell\row
+\ql Observations\cell\qc 26,276\cell\qc 26,276\cell\qc 26,276\cell\row
+\ql R-squared\cell\qc 0.001000\cell\qc 0.001267\cell\qc 0.010015\cell\row
+\ql Controls\cell\qc No\cell\qc No\cell\qc Yes\cell\row
+\ql SE clustering\cell\qc Household\cell\qc Household\cell\qc Household\cell\row
+\trowd\trgaph75\trleft-75\trqc\trbrdrb\brdrs\clbrdrb\brdrs\cellx3168\clbrdrb\brdrs\cellx5040\clbrdrb\brdrs\cellx8352\clbrdrb\brdrs\cellx11376
+\ql Weights\cell\qc None\cell\qc None\cell\qc None\cell\row
+\pard\qc
+Robust standard errors in parentheses\par
+*** p<0.01, ** p<0.05, * p<0.1\par
+}

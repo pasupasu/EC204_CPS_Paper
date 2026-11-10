@@ -1,0 +1,19 @@
+	(1)	(2)	(3)
+VARIABLES	own_only	interaction_unadjusted	interaction_adjusted
+			
+1.ownesi	-0.017192***	-0.025881***	-0.021152***
+	(0.003457)	(0.005110)	(0.005914)
+1.spouse_esi		-0.014147**	-0.013460**
+		(0.005880)	(0.006357)
+1.ownesi#1.spouse_esi		0.016305**	0.012171
+		(0.007225)	(0.007629)
+Constant	0.083890***	0.091931***	0.355347***
+	(0.002882)	(0.004578)	(0.061601)
+			
+Observations	26,276	26,276	26,276
+R-squared	0.001000	0.001267	0.010015
+Controls	No	No	Yes
+SE clustering	Household	Household	Household
+Weights	None	None	None
+Robust standard errors in parentheses			
+*** p<0.01, ** p<0.05, * p<0.1			

@@ -1,0 +1,31 @@
+{\rtf1\fs24
+\trowd\trgaph75\trleft-75\intbl\trqc\clbrdrt\brdrs\cellx7344\clbrdrt\brdrs\cellx9072\clbrdrt\brdrs\cellx10800\clbrdrt\brdrs\cellx12528\clbrdrt\brdrs\cellx14256\clbrdrt\brdrs\cellx15984
+\ql \cell\qc (1)\cell\qc (2)\cell\qc (3)\cell\qc (4)\cell\qc (5)\cell\row
+\trowd\trgaph75\trleft-75\trqc\cellx7344\cellx9072\cellx10800\cellx12528\cellx14256\cellx15984
+\trowd\trgaph75\trleft-75\trqc\clbrdrb\brdrs\cellx7344\clbrdrb\brdrs\cellx9072\clbrdrb\brdrs\cellx10800\clbrdrb\brdrs\cellx12528\clbrdrb\brdrs\cellx14256\clbrdrb\brdrs\cellx15984
+\ql VARIABLES\cell\qc uncapped\cell\qc capped\cell\qc logged\cell\qc quadratic\cell\qc cubic\cell\row
+\trowd\trgaph75\trleft-75\trqc\cellx7344\cellx9072\cellx10800\cellx12528\cellx14256\cellx15984
+\ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc \cell\row
+\ql medspend_k\cell\qc 0.000990*\cell\qc \cell\qc \cell\qc \cell\qc \cell\row
+\ql \cell\qc (0.000514)\cell\qc \cell\qc \cell\qc \cell\qc \cell\row
+\ql medspend_k_cap\cell\qc \cell\qc 0.001663**\cell\qc \cell\qc 0.002146\cell\qc -0.000784\cell\row
+\ql \cell\qc \cell\qc (0.000727)\cell\qc \cell\qc (0.001834)\cell\qc (0.003737)\cell\row
+\ql ln_medspend\cell\qc \cell\qc \cell\qc 0.000398\cell\qc \cell\qc \cell\row
+\ql \cell\qc \cell\qc \cell\qc (0.000775)\cell\qc \cell\qc \cell\row
+\ql c.medspend_k_cap#c.medspend_k_cap\cell\qc \cell\qc \cell\qc \cell\qc -0.000065\cell\qc 0.000927\cell\row
+\ql \cell\qc \cell\qc \cell\qc \cell\qc (0.000228)\cell\qc (0.001138)\cell\row
+\ql c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap\cell\qc \cell\qc \cell\qc \cell\qc \cell\qc -0.000074\cell\row
+\ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc (0.000084)\cell\row
+\ql Constant\cell\qc 0.063893***\cell\qc 0.062915***\cell\qc 0.062949***\cell\qc 0.062559***\cell\qc 0.063787***\cell\row
+\ql \cell\qc (0.001568)\cell\qc (0.001732)\cell\qc (0.005175)\cell\qc (0.002118)\cell\qc (0.002529)\cell\row
+\ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc \cell\row
+\ql Observations\cell\qc 33,807\cell\qc 33,807\cell\qc 33,807\cell\qc 33,807\cell\qc 33,807\cell\row
+\ql R-squared\cell\qc 0.000120\cell\qc 0.000169\cell\qc 0.000008\cell\qc 0.000171\cell\qc 0.000196\cell\row
+\ql Controls\cell\qc None\cell\qc None\cell\qc None\cell\qc None\cell\qc None\cell\row
+\ql SE clustering\cell\qc Household\cell\qc Household\cell\qc Household\cell\qc Household\cell\qc Household\cell\row
+\trowd\trgaph75\trleft-75\trqc\trbrdrb\brdrs\clbrdrb\brdrs\cellx7344\clbrdrb\brdrs\cellx9072\clbrdrb\brdrs\cellx10800\clbrdrb\brdrs\cellx12528\clbrdrb\brdrs\cellx14256\clbrdrb\brdrs\cellx15984
+\ql Weights\cell\qc None\cell\qc None\cell\qc None\cell\qc None\cell\qc None\cell\row
+\pard\qc
+Robust standard errors in parentheses\par
+*** p<0.01, ** p<0.05, * p<0.1\par
+}

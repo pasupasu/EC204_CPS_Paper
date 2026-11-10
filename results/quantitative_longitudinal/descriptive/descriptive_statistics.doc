@@ -1,0 +1,20 @@
+{\rtf1\fs24
+\trowd\trgaph75\trleft-75\intbl\trqc\clbrdrt\brdrs\cellx2448\clbrdrt\brdrs\cellx3456\clbrdrt\brdrs\cellx4464\clbrdrt\brdrs\cellx5328\clbrdrt\brdrs\cellx6192\clbrdrt\brdrs\cellx7344
+\ql \cell\qc (1)\cell\qc (2)\cell\qc (3)\cell\qc (4)\cell\qc (5)\cell\row
+\trowd\trgaph75\trleft-75\trqc\cellx2448\cellx3456\cellx4464\cellx5328\cellx6192\cellx7344
+\trowd\trgaph75\trleft-75\trqc\clbrdrb\brdrs\cellx2448\clbrdrb\brdrs\cellx3456\clbrdrb\brdrs\cellx4464\clbrdrb\brdrs\cellx5328\clbrdrb\brdrs\cellx6192\clbrdrb\brdrs\cellx7344
+\ql VARIABLES\cell\qc N\cell\qc mean\cell\qc sd\cell\qc min\cell\qc max\cell\row
+\trowd\trgaph75\trleft-75\trqc\cellx2448\cellx3456\cellx4464\cellx5328\cellx6192\cellx7344
+\ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc \cell\row
+\ql age\cell\qc 33,807\cell\qc 44.73\cell\qc 10.63\cell\qc 26\cell\qc 64\cell\row
+\ql famsize\cell\qc 33,807\cell\qc 3.041\cell\qc 1.504\cell\qc 1\cell\qc 16\cell\row
+\ql medspend\cell\qc 33,807\cell\qc 1,642\cell\qc 2,733\cell\qc 0\cell\qc 112,572\cell\row
+\ql jobchange\cell\qc 33,807\cell\qc 0.0655\cell\qc 0.247\cell\qc 0\cell\qc 1\cell\row
+\ql medspend_cap\cell\qc 33,807\cell\qc 1,565\cell\qc 1,933\cell\qc 0\cell\qc 10,455\cell\row
+\ql medspend_k\cell\qc 33,807\cell\qc 1.642\cell\qc 2.733\cell\qc 0\cell\qc 112.6\cell\row
+\ql medspend_k_cap\cell\qc 33,807\cell\qc 1.565\cell\qc 1.933\cell\qc 0\cell\qc 10.46\cell\row
+\ql ln_medspend\cell\qc 33,807\cell\qc 6.452\cell\qc 1.794\cell\qc 0\cell\qc 11.63\cell\row
+\ql ln_real_earnings\cell\qc 33,807\cell\qc 10.69\cell\qc 0.729\cell\qc 0.739\cell\qc 13.75\cell\row
+\trowd\trgaph75\trleft-75\trqc\trbrdrb\brdrs\clbrdrb\brdrs\cellx2448\clbrdrb\brdrs\cellx3456\clbrdrb\brdrs\cellx4464\clbrdrb\brdrs\cellx5328\clbrdrb\brdrs\cellx6192\clbrdrb\brdrs\cellx7344
+\ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc \cell\row
+}

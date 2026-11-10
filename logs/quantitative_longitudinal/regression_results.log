@@ -1,0 +1,1518 @@
+--------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  /Users/nikitaafanaskin/Documents/Personal vault/Fall_2026/EC204/EC204_CPS_Paper/logs/quanti
+> tative_longitudinal/regression_results.log
+  log type:  text
+ opened on:   1 Nov 2026, 21:02:22
+
+. 
+. capture which outreg2
+
+. if _rc ssc install outreg2
+
+. 
+. *-------------------------------------------------------------------------------
+. * 1. Load cleaned data and define models
+. *-------------------------------------------------------------------------------
+. 
+. use "`input'", clear
+
+. isid cpsidv
+
+. assert numemps == 1
+
+. assert inrange(age_t1 - age, 0, 2)
+
+. assert sex == sex_t1 & race == race_t1
+
+. describe
+
+Contains data from data/sl_quantitative_long_clean.dta
+ Observations:        33,807                  
+    Variables:            48                  1 Nov 2026 21:02
+--------------------------------------------------------------------------------------------------------
+Variable      Storage   Display    Value
+    name         type    format    label      Variable label
+--------------------------------------------------------------------------------------------------------
+year            int     %8.0g                 survey year
+serial          long    %12.0g                household serial number
+month           byte    %8.0g      MONTH      month
+cpsid           double  %12.0g                cpsid, household record
+asecflag        byte    %8.0g      ASECFLAG   flag for asec
+asecwth         double  %12.0g                annual social and economic supplement household weight
+mish            byte    %8.0g      MISH       month in sample, household level
+cpi99           double  %12.0g                cpi-u adjustment factor to 1999 dollars
+region          byte    %8.0g      REGION     region and division
+asecoverh       byte    %8.0g      ASECOVERH
+                                              identifier for asec oversample - household
+pernum          byte    %8.0g                 person number in sample unit
+cpsidp          double  %12.0g                cpsid, person record
+cpsidv          double  %12.0g                validated longitudinal identifier
+asecwt          double  %12.0g                annual social and economic supplement weight
+age             byte    %8.0g      AGE        age
+sex             byte    %8.0g      SEX        sex
+race            int     %8.0g      RACE       race
+marst           byte    %8.0g      MARST      marital status
+famsize         byte    %8.0g      FAMSIZE    number of own family members in hh
+nchild          byte    %8.0g      NCHILD     number of own children in household
+educ            int     %8.0g      EDUC       educational attainment recode
+occly           int     %8.0g                 occupation last year
+indly           int     %8.0g                 industry last year
+classwly        byte    %8.0g      CLASSWLY   class of worker last year
+wkswork1        byte    %8.0g                 weeks worked last year
+uhrsworkly      byte    %8.0g                 usual hours worked per week (last yr)
+firmsize        byte    %8.0g      FIRMSIZE   number of employees
+numemps         byte    %8.0g                 number of employers last year
+incwage         long    %12.0g     INCWAGE    wage and salary income
+health          byte    %8.0g      HEALTH     health status
+moop            long    %12.0g     MOOP     * total family (primary family including related
+                                                subfamilies) medical out of pocke
+hipval          long    %12.0g     HIPVAL   * total family (primary family including related
+                                                subfamilies) payments (in dollars
+grpdeply        byte    %8.0g      GRPDEPLY   dependent covered by employment-based insurance last year
+grpownly        byte    %8.0g      GRPOWNLY   policyholder for employment-based insurance last year
+grpownly_sp     byte    %8.0g      GRPOWNLY_SP
+                                            * policyholder for employment-based insurance last year [of
+                                                person number of spous
+medspend        double  %10.0g                Family non-premium medical OOP spending, year t (1999 $)
+asecoverh_t1    byte    %8.0g      ASECOVERH
+                                              identifier for asec oversample - household
+age_t1          byte    %8.0g      AGE        age
+sex_t1          byte    %8.0g      SEX        sex
+race_t1         int     %8.0g      RACE       race
+numemps_t1      byte    %8.0g                 number of employers last year
+jobchange       byte    %8.0g                 Two or more employers in calendar year t (reported at
+                                                survey t+1)
+medspend_cap    double  %10.0g                Medical spending, capped at p99 (1999 $)
+medspend_k      double  %10.0g                Medical spending (thousands of 1999 $)
+medspend_k_cap  double  %10.0g                Medical spending, capped at p99 (thousands of 1999 $)
+ln_medspend     double  %10.0g                Log of one plus medical spending (1999 $)
+medspend_k_ca~q double  %10.0g                Medical spending capped squared
+medspend_k_ca~b double  %10.0g                Medical spending capped cubed
+                                            * indicated variables have notes
+--------------------------------------------------------------------------------------------------------
+Sorted by: cpsidv  year
+
+. count
+  33,807
+
+. do "do_files/00_prepare_regression_controls.do"
+
+. // Apply the intended civilian sample and construct regression controls.
+. count if occly == 9840 | indly == 9890
+  0
+
+. drop if occly == 9840 | indly == 9890
+(0 observations deleted)
+
+. assert !missing(age, race, marst, educ, health, famsize, incwage, cpi99, region, occly, indly, classwl
+> y, firmsize, year, cpsid)
+
+. assert inrange(health, 1, 5)
+
+. assert incwage >= 0 & incwage < 99999997
+
+. gen double ln_real_earnings = ln(1 + incwage * cpi99)
+
+. gen byte race_group = cond(race == 100, 1, cond(race == 200, 2, cond(race == 651, 3, 4)))
+
+. label define race_groups 1 "White" 2 "Black" 3 "Asian" 4 "Other or multiple races"
+
+. label values race_group race_groups
+
+. gen byte education_group = .
+(33,807 missing values generated)
+
+. replace education_group = 1 if inrange(educ, 2, 72)
+(1,470 real changes made)
+
+. replace education_group = 2 if educ == 73
+(8,434 real changes made)
+
+. replace education_group = 3 if inrange(educ, 80, 110)
+(8,350 real changes made)
+
+. replace education_group = 4 if educ == 111
+(9,586 real changes made)
+
+. replace education_group = 5 if inrange(educ, 123, 125)
+(5,967 real changes made)
+
+. label define education_groups 1 "Below high school" 2 "High school" 3 "Some college or associate" 4 "B
+> achelor" 5 "Graduate"
+
+. label values education_group education_groups
+
+. 
+. // Broad code ranges cover both the 2019 and 2020+ classifications.
+. gen byte occupation_group = .
+(33,807 missing values generated)
+
+. replace occupation_group = 1 if inrange(occly, 10, 3550)
+(16,077 real changes made)
+
+. replace occupation_group = 2 if inrange(occly, 3600, 4655)
+(2,930 real changes made)
+
+. replace occupation_group = 3 if inrange(occly, 4700, 4965)
+(2,420 real changes made)
+
+. replace occupation_group = 4 if inrange(occly, 5000, 5940)
+(1,840 real changes made)
+
+. replace occupation_group = 5 if inrange(occly, 6000, 6130)
+(187 real changes made)
+
+. replace occupation_group = 6 if inrange(occly, 6200, 6950)
+(2,379 real changes made)
+
+. replace occupation_group = 7 if inrange(occly, 7000, 7640)
+(2,135 real changes made)
+
+. replace occupation_group = 8 if inrange(occly, 7700, 8990)
+(2,845 real changes made)
+
+. replace occupation_group = 9 if inrange(occly, 9000, 9760)
+(2,994 real changes made)
+
+. label define occupation_group_labels 1 "Management and professional" 2 "Service" 3 "Sales" 4 "Office s
+> upport" 5 "Farming fishing forestry" 6 "Construction extraction" 7 "Installation maintenance repair" 8
+>  "Production" 9 "Transportation material moving"
+
+. label values occupation_group occupation_group_labels
+
+. gen byte industry_group = .
+(33,807 missing values generated)
+
+. replace industry_group = 1 if inrange(indly, 170, 290)
+(335 real changes made)
+
+. replace industry_group = 2 if inrange(indly, 370, 490)
+(456 real changes made)
+
+. replace industry_group = 3 if inrange(indly, 570, 690)
+(808 real changes made)
+
+. replace industry_group = 4 if inrange(indly, 770, 770)
+(2,926 real changes made)
+
+. replace industry_group = 5 if inrange(indly, 1070, 3990)
+(5,941 real changes made)
+
+. replace industry_group = 6 if inrange(indly, 4070, 4590)
+(1,138 real changes made)
+
+. replace industry_group = 7 if inrange(indly, 4670, 5791)
+(2,717 real changes made)
+
+. replace industry_group = 8 if inrange(indly, 6070, 6390)
+(2,221 real changes made)
+
+. replace industry_group = 9 if inrange(indly, 6470, 6781)
+(907 real changes made)
+
+. replace industry_group = 10 if inrange(indly, 6870, 7190)
+(2,299 real changes made)
+
+. replace industry_group = 11 if inrange(indly, 7270, 7790)
+(4,468 real changes made)
+
+. replace industry_group = 12 if inrange(indly, 7860, 7890)
+(2,429 real changes made)
+
+. replace industry_group = 13 if inrange(indly, 7970, 8470)
+(2,188 real changes made)
+
+. replace industry_group = 14 if inrange(indly, 8560, 8690)
+(1,257 real changes made)
+
+. replace industry_group = 15 if inrange(indly, 8770, 9290)
+(874 real changes made)
+
+. replace industry_group = 16 if inrange(indly, 9370, 9590)
+(2,843 real changes made)
+
+. label define industry_group_labels 1 "Agriculture forestry fishing" 2 "Mining" 3 "Utilities" 4 "Constr
+> uction" 5 "Manufacturing" 6 "Wholesale" 7 "Retail" 8 "Transportation warehousing" 9 "Information" 10 "
+> Finance insurance real estate" 11 "Professional business services" 12 "Education" 13 "Health social as
+> sistance" 14 "Arts accommodation food" 15 "Other services" 16 "Public administration"
+
+. label values industry_group industry_group_labels
+
+. assert !missing(race_group, education_group, occupation_group, industry_group, ln_real_earnings)
+
+. 
+end of do-file
+
+. 
+. // Recompute the cap after the civilian-sample correction.
+. _pctile medspend, percentiles(99)
+
+. replace medspend_cap = min(medspend, r(r1))
+(0 real changes made)
+
+. replace medspend_k_cap = medspend_cap / 1000
+(0 real changes made)
+
+. 
+. // Define retained controls and household clusters.
+. assert inlist(jobchange, 0, 1)
+
+. assert !missing(medspend, medspend_k, medspend_k_cap, ln_medspend, age, classwly, year, cpsid)
+
+. assert medspend >= 0
+
+. egen long household_id = group(cpsid)
+
+. local controls "c.age##c.age i.race_group i.marst i.education_group i.health c.famsize c.ln_real_earni
+> ngs i.region i.classwly i.firmsize i.industry_group i.occupation_group i.grpdeply i.year"
+
+. local variance "vce(cluster household_id)"
+
+. local uncapped "c.medspend_k"
+
+. local capped "c.medspend_k_cap"
+
+. local logged "c.ln_medspend"
+
+. local quadratic "c.medspend_k_cap##c.medspend_k_cap"
+
+. local cubic "c.medspend_k_cap##c.medspend_k_cap##c.medspend_k_cap"
+
+. local forms "uncapped capped logged quadratic cubic"
+
+. 
+. *-------------------------------------------------------------------------------
+. * 2. Descriptive statistics
+. *-------------------------------------------------------------------------------
+. 
+. // Summarize model variables and categorical controls.
+. local summary "jobchange medspend medspend_cap medspend_k medspend_k_cap ln_medspend age famsize ln_re
+> al_earnings"
+
+. tabstat `summary', statistics(n mean p50 sd min max) columns(statistics)
+
+    Variable |         N      Mean       p50        SD       Min       Max
+-------------+------------------------------------------------------------
+   jobchange |     33807   .065519         0   .247443         0         1
+    medspend |     33807  1641.731    834.56  2733.232         0    112572
+medspend_cap |     33807   1565.22    834.56  1932.586         0     10455
+  medspend_k |     33807  1.641731    .83456  2.733232         0   112.572
+medspend_k~p |     33807   1.56522    .83456  1.932586         0    10.455
+ ln_medspend |     33807  6.451709  6.728102  1.793926         0  11.63136
+         age |     33807  44.72908        44  10.62528        26        64
+     famsize |     33807  3.041323         3  1.504468         1        16
+ln_real_ea~s |     33807  10.69117  10.67119  .7288445  .7390761  13.74812
+--------------------------------------------------------------------------
+
+. foreach variable in race_group marst education_group health region classwly firmsize industry_group oc
+> cupation_group grpdeply year {
+  2.     tabulate `variable'
+  3. }
+
+             race_group |      Freq.     Percent        Cum.
+------------------------+-----------------------------------
+                  White |     27,512       81.38       81.38
+                  Black |      2,640        7.81       89.19
+                  Asian |      2,599        7.69       96.88
+Other or multiple races |      1,056        3.12      100.00
+------------------------+-----------------------------------
+                  Total |     33,807      100.00
+
+         marital status |      Freq.     Percent        Cum.
+------------------------+-----------------------------------
+married, spouse present |     22,526       66.63       66.63
+ married, spouse absent |        407        1.20       67.84
+              separated |        407        1.20       69.04
+               divorced |      2,962        8.76       77.80
+                widowed |        275        0.81       78.61
+   never married/single |      7,230       21.39      100.00
+------------------------+-----------------------------------
+                  Total |     33,807      100.00
+
+          education_group |      Freq.     Percent        Cum.
+--------------------------+-----------------------------------
+        Below high school |      1,470        4.35        4.35
+              High school |      8,434       24.95       29.30
+Some college or associate |      8,350       24.70       53.99
+                 Bachelor |      9,586       28.36       82.35
+                 Graduate |      5,967       17.65      100.00
+--------------------------+-----------------------------------
+                    Total |     33,807      100.00
+
+     health |
+     status |      Freq.     Percent        Cum.
+------------+-----------------------------------
+  excellent |      9,811       29.02       29.02
+  very good |     13,834       40.92       69.94
+       good |      8,586       25.40       95.34
+       fair |      1,415        4.19       99.52
+       poor |        161        0.48      100.00
+------------+-----------------------------------
+      Total |     33,807      100.00
+
+        region and division |      Freq.     Percent        Cum.
+----------------------------+-----------------------------------
+       new england division |      2,437        7.21        7.21
+   middle atlantic division |      2,760        8.16       15.37
+east north central division |      3,768       11.15       26.52
+west north central division |      3,281        9.71       36.22
+    south atlantic division |      5,797       17.15       53.37
+east south central division |      2,130        6.30       59.67
+west south central division |      3,703       10.95       70.62
+          mountain division |      4,131       12.22       82.84
+           pacific division |      5,800       17.16      100.00
+----------------------------+-----------------------------------
+                      Total |     33,807      100.00
+
+      class of worker last year |      Freq.     Percent        Cum.
+--------------------------------+-----------------------------------
+           wage/salary, private |     27,774       82.15       82.15
+    federal government employee |      1,586        4.69       86.85
+      state government employee |      2,184        6.46       93.31
+      local government employee |      2,263        6.69      100.00
+--------------------------------+-----------------------------------
+                          Total |     33,807      100.00
+
+  number of |
+  employees |      Freq.     Percent        Cum.
+------------+-----------------------------------
+   under 10 |      1,667        4.93        4.93
+   10 to 24 |      3,598       10.64       15.57
+   25 to 99 |      2,435        7.20       22.78
+ 100 to 499 |      5,148       15.23       38.00
+ 500 to 999 |      2,263        6.69       44.70
+      1000+ |     18,696       55.30      100.00
+------------+-----------------------------------
+      Total |     33,807      100.00
+
+                industry_group |      Freq.     Percent        Cum.
+-------------------------------+-----------------------------------
+  Agriculture forestry fishing |        335        0.99        0.99
+                        Mining |        456        1.35        2.34
+                     Utilities |        808        2.39        4.73
+                  Construction |      2,926        8.66       13.38
+                 Manufacturing |      5,941       17.57       30.96
+                     Wholesale |      1,138        3.37       34.32
+                        Retail |      2,717        8.04       42.36
+    Transportation warehousing |      2,221        6.57       48.93
+                   Information |        907        2.68       51.61
+ Finance insurance real estate |      2,299        6.80       58.41
+Professional business services |      4,468       13.22       71.63
+                     Education |      2,429        7.18       78.82
+      Health social assistance |      2,188        6.47       85.29
+       Arts accommodation food |      1,257        3.72       89.01
+                Other services |        874        2.59       91.59
+         Public administration |      2,843        8.41      100.00
+-------------------------------+-----------------------------------
+                         Total |     33,807      100.00
+
+               occupation_group |      Freq.     Percent        Cum.
+--------------------------------+-----------------------------------
+    Management and professional |     16,077       47.56       47.56
+                        Service |      2,930        8.67       56.22
+                          Sales |      2,420        7.16       63.38
+                 Office support |      1,840        5.44       68.82
+       Farming fishing forestry |        187        0.55       69.38
+        Construction extraction |      2,379        7.04       76.41
+Installation maintenance repair |      2,135        6.32       82.73
+                     Production |      2,845        8.42       91.14
+ Transportation material moving |      2,994        8.86      100.00
+--------------------------------+-----------------------------------
+                          Total |     33,807      100.00
+
+  dependent |
+ covered by |
+employment- |
+      based |
+  insurance |
+  last year |      Freq.     Percent        Cum.
+------------+-----------------------------------
+         no |     33,561       99.27       99.27
+        yes |        246        0.73      100.00
+------------+-----------------------------------
+      Total |     33,807      100.00
+
+survey year |      Freq.     Percent        Cum.
+------------+-----------------------------------
+       2019 |      5,658       16.74       16.74
+       2020 |      5,026       14.87       31.60
+       2021 |      4,951       14.64       46.25
+       2022 |      4,749       14.05       60.30
+       2023 |      4,647       13.75       74.04
+       2024 |      4,623       13.67       87.72
+       2025 |      4,153       12.28      100.00
+------------+-----------------------------------
+      Total |     33,807      100.00
+
+. outreg2 using "`results'/descriptive/descriptive_statistics.doc", replace word sum(log) keep(`summary'
+> )
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+        year |     33,807    2021.834    2.002462       2019       2025
+      serial |     33,807     46315.6    26915.14          2      94632
+       month |     33,807           3           0          3          3
+       cpsid |     33,807    2.02e+13    2.04e+10   2.02e+13   2.03e+13
+    asecflag |     33,807           1           0          1          1
+-------------+---------------------------------------------------------
+     asecwth |     33,807    2169.137    1319.353     118.14   9574.852
+        mish |     33,807     3.01198    1.685924          1          8
+       cpi99 |     33,807    .6068404    .0493533       .531       .663
+      region |     33,807     29.4103    10.40522         11         42
+   asecoverh |     33,807    .2460141    .4306932          0          1
+-------------+---------------------------------------------------------
+      pernum |     33,807     1.50809    .8050074          1         13
+      cpsidp |     33,807    2.02e+13    2.04e+10   2.02e+13   2.03e+13
+      cpsidv |     33,807    2.02e+14    2.04e+11   2.02e+14   2.03e+14
+      asecwt |     33,807    2237.959    1410.726     118.14   12739.31
+         age |     33,807    44.72908    10.62528         26         64
+-------------+---------------------------------------------------------
+         sex |     33,807           1           0          1          1
+        race |     33,807    166.8798    173.5995        100        830
+       marst |     33,807    2.400805    2.088847          1          6
+     famsize |     33,807    3.041323    1.504468          1         16
+      nchild |     33,807    1.015914    1.199147          0          9
+-------------+---------------------------------------------------------
+        educ |     33,807    94.58831    22.17258          2        125
+       occly |     33,807    4004.642    3092.799         10       9760
+       indly |     33,807    5635.859    2850.466        170       9590
+    classwly |     33,807    22.86538    1.923094         22         28
+    wkswork1 |     33,807     50.9816    4.913728          1         52
+-------------+---------------------------------------------------------
+  uhrsworkly |     33,807    43.21223    7.754223          1         99
+    firmsize |     33,807    7.200935     2.63871          1          9
+     numemps |     33,807           1           0          1          1
+     incwage |     33,807    95615.93    100107.9          2    1409999
+      health |     33,807    2.061762    .8664103          1          5
+-------------+---------------------------------------------------------
+        moop |     33,807    6396.214    6763.936          0     218000
+      hipval |     33,807    3674.185    4174.328          0      76000
+    grpdeply |     33,807    1.007277    .0849933          1          2
+    grpownly |     33,807           2           0          2          2
+ grpownly_sp |     25,298    1.249743    .5898739          0          2
+-------------+---------------------------------------------------------
+    medspend |     33,807    1641.731    2733.232          0     112572
+asecoverh_t1 |     33,807    .2460141    .4306932          0          1
+      age_t1 |     33,807    45.73204    10.63097         26         66
+      sex_t1 |     33,807           1           0          1          1
+     race_t1 |     33,807    166.8798    173.5995        100        830
+-------------+---------------------------------------------------------
+  numemps_t1 |     33,807    1.075754    .3008102          1          3
+   jobchange |     33,807     .065519     .247443          0          1
+medspend_cap |     33,807     1565.22    1932.586          0      10455
+  medspend_k |     33,807    1.641731    2.733232          0    112.572
+medspend_k~p |     33,807     1.56522    1.932586          0     10.455
+-------------+---------------------------------------------------------
+ ln_medspend |     33,807    6.451709    1.793926          0   11.63136
+medspend_k~q |     33,807    6.184691    15.71967          0    109.307
+medspend_k~b |     33,807    37.57742    144.9498          0   1142.805
+ln_real_ea~s |     33,807    10.69117    .7288445   .7390761   13.74812
+  race_group |     33,807    1.325554    .7488372          1          4
+-------------+---------------------------------------------------------
+education_~p |     33,807    3.300115    1.150188          1          5
+occupation~p |     33,807    3.443577    2.967284          1          9
+industry_g~p |     33,807    8.956252    4.009913          1         16
+household_id |     33,807    16489.79     9511.94          1      32930
+
+
+./results/quantitative_longitudinal/descriptive/descriptive_statistics.doc
+dir : seeout
+
+. 
+. // Group zero spending separately from quartiles of positive uncapped spending.
+. xtile spending_group = medspend if medspend > 0, nq(4)
+
+. replace spending_group = 0 if medspend == 0
+(1,116 real changes made)
+
+. label define spending_groups 0 "Zero spending" 1 "Positive: Q1" 2 "Positive: Q2" 3 "Positive: Q3" 4 "P
+> ositive: Q4"
+
+. label values spending_group spending_groups
+
+. tabstat `summary', by(spending_group) statistics(n mean p50 sd min max) columns(statistics)
+
+Summary for variables: jobchange medspend medspend_cap medspend_k medspend_k_cap ln_medspend age famsize
+>  ln_real_earnings
+Group variable: spending_group (4 quantiles of medspend )
+
+spending_group |         N      Mean       p50        SD       Min       Max
+---------------+------------------------------------------------------------
+ Zero spending |      1116  .0689964         0  .2535617         0         1
+               |      1116         0         0         0         0         0
+               |      1116         0         0         0         0         0
+               |      1116         0         0         0         0         0
+               |      1116         0         0         0         0         0
+               |      1116         0         0         0         0         0
+               |      1116  42.76344        42  10.94919        26        64
+               |      1116  2.510753         2  1.572998         1        13
+               |      1116  10.36494  10.36801  .8308508   2.68485  13.49984
+---------------+------------------------------------------------------------
+  Positive: Q1 |      8248  .0665616         0  .2492763         0         1
+               |      8248   162.272     159.3  93.48901      .569     331.5
+               |      8248   162.272     159.3  93.48901      .569     331.5
+               |      8248   .162272     .1593   .093489   .000569     .3315
+               |      8248   .162272     .1593   .093489   .000569     .3315
+               |      8248  4.848504  5.077047  .8161344  .4504385   5.80664
+               |      8248  42.76625        42  10.86008        26        64
+               |      8248  2.516731         2  1.467885         1        15
+               |      8248  10.52165  10.51599  .6908458  1.274245  13.49984
+---------------+------------------------------------------------------------
+  Positive: Q2 |      8113  .0605202         0  .2384627         0         1
+               |      8113  584.1098    577.02  158.5084    331.66    891.75
+               |      8113  584.1098    577.02  158.5084    331.66    891.75
+               |      8113  .5841098    .57702  .1585084    .33166    .89175
+               |      8113  .5841098    .57702  .1585084    .33166    .89175
+               |      8113  6.333772  6.359608   .278822  5.807121  6.794307
+               |      8113  44.50807        44   10.6739        26        64
+               |      8113  2.985332         3  1.426592         1        12
+               |      8113  10.66988  10.65681  .6948928  .8441501  13.49984
+---------------+------------------------------------------------------------
+  Positive: Q3 |      8172  .0621635         0   .241467         0         1
+               |      8172  1431.688   1383.75   358.715   891.936    2151.6
+               |      8172  1431.688   1383.75   358.715   891.936    2151.6
+               |      8172  1.431688   1.38375   .358715   .891936    2.1516
+               |      8172  1.431688   1.38375   .358715   .891936    2.1516
+               |      8172  7.235736  7.233275  .2521992  6.794515  7.674432
+               |      8172  45.64158        46  10.41848        26        64
+               |      8172  3.236539         3  1.463034         1        13
+               |      8172  10.75204  10.73913  .7034113  .7390761  13.49984
+---------------+------------------------------------------------------------
+  Positive: Q4 |      8158  .0723216         0  .2590356         0         1
+               |      8158  4624.289   3590.39  4261.799    2152.5    112572
+               |      8158  4307.223   3590.39  2120.389    2152.5     10455
+               |      8158  4.624289   3.59039  4.261799    2.1525   112.572
+               |      8158  4.307223   3.59039  2.120389    2.1525    10.455
+               |      8158  8.287098  8.186295  .4800507   7.67485  11.63136
+               |      8158  46.28818        46  10.12362        26        64
+               |      8158  3.504413         3  1.457137         1        16
+               |      8158  10.86737  10.85834  .7549825  3.213582  13.74812
+---------------+------------------------------------------------------------
+         Total |     33807   .065519         0   .247443         0         1
+               |     33807  1641.731    834.56  2733.232         0    112572
+               |     33807   1565.22    834.56  1932.586         0     10455
+               |     33807  1.641731    .83456  2.733232         0   112.572
+               |     33807   1.56522    .83456  1.932586         0    10.455
+               |     33807  6.451709  6.728102  1.793926         0  11.63136
+               |     33807  44.72908        44  10.62528        26        64
+               |     33807  3.041323         3  1.504468         1        16
+               |     33807  10.69117  10.67119  .7288445  .7390761  13.74812
+----------------------------------------------------------------------------
+
+. 
+. // Export the spending-group summary table.
+. preserve
+
+. collapse (count) N=jobchange (mean) mean_jobchange=jobchange mean_spending=medspend mean_capped=medspe
+> nd_cap mean_log=ln_medspend mean_age=age (sd) sd_jobchange=jobchange sd_spending=medspend sd_capped=me
+> dspend_cap sd_log=ln_medspend sd_age=age (p50) median_spending=medspend (min) min_spending=medspend (m
+> ax) max_spending=medspend, by(spending_group)
+
+. export delimited using "`results'/descriptive/summary_by_spending.csv", replace
+file ./results/quantitative_longitudinal/descriptive/summary_by_spending.csv saved
+
+. restore
+
+. 
+. *-------------------------------------------------------------------------------
+. * 3. Generate descriptive figures
+. *-------------------------------------------------------------------------------
+. 
+. // Export the spending distribution and observed job-change proportions.
+. histogram ln_medspend, percent title("Distribution of logged medical spending") xtitle("ln(1 + spendin
+> g in 1999 dollars)")
+(bin=45, start=0, width=.2584746)
+
+. graph export "`plots'/ln_medspend_distribution.png", replace
+file /Users/nikitaafanaskin/Documents/Personal
+    vault/Fall_2026/EC204/EC204_CPS_Paper/plots/quantitative_longitudinal/ln_medspend_distribution.png
+    saved as PNG format
+
+. graph bar (mean) jobchange, over(spending_group, label(angle(20))) ytitle("Proportion with two or more
+>  employers") title("Job-change indicator by spending group")
+
+. graph export "`plots'/jobchange_by_spending.png", replace
+file /Users/nikitaafanaskin/Documents/Personal
+    vault/Fall_2026/EC204/EC204_CPS_Paper/plots/quantitative_longitudinal/jobchange_by_spending.png
+    saved as PNG format
+
+. 
+. *-------------------------------------------------------------------------------
+. * 4. Run models without controls
+. *-------------------------------------------------------------------------------
+. 
+. // Estimate each functional form without controls.
+. foreach form of local forms {
+  2.     regress jobchange ``form'', `variance'
+  3.     estimates store simple_`form'
+  4.     estimates save "`results'/unadjusted/simple_`form'.ster", replace
+  5. }
+
+Linear regression                               Number of obs     =     33,807
+                                                F(1, 32929)       =       3.71
+                                                Prob > F          =     0.0541
+                                                R-squared         =     0.0001
+                                                Root MSE          =     .24743
+
+                      (Std. err. adjusted for 32,930 clusters in household_id)
+------------------------------------------------------------------------------
+             |               Robust
+   jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+  medspend_k |   .0009904   .0005143     1.93   0.054    -.0000175    .0019984
+       _cons |   .0638929   .0015679    40.75   0.000     .0608198    .0669661
+------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/unadjusted/simple_uncapped.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(1, 32929)       =       5.23
+                                                Prob > F          =     0.0222
+                                                R-squared         =     0.0002
+                                                Root MSE          =     .24743
+
+                        (Std. err. adjusted for 32,930 clusters in household_id)
+--------------------------------------------------------------------------------
+               |               Robust
+     jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+medspend_k_cap |   .0016634   .0007271     2.29   0.022     .0002382    .0030886
+         _cons |   .0629154    .001732    36.32   0.000     .0595206    .0663103
+--------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/unadjusted/simple_capped.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(1, 32929)       =       0.26
+                                                Prob > F          =     0.6073
+                                                R-squared         =     0.0000
+                                                Root MSE          =     .24745
+
+                      (Std. err. adjusted for 32,930 clusters in household_id)
+------------------------------------------------------------------------------
+             |               Robust
+   jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ ln_medspend |   .0003984   .0007753     0.51   0.607    -.0011212     .001918
+       _cons |   .0629486    .005175    12.16   0.000     .0528054    .0730918
+------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/unadjusted/simple_logged.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(2, 32929)       =       2.68
+                                                Prob > F          =     0.0688
+                                                R-squared         =     0.0002
+                                                Root MSE          =     .24743
+
+                                           (Std. err. adjusted for 32,930 clusters in household_id)
+---------------------------------------------------------------------------------------------------
+                                  |               Robust
+                        jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+----------------------------------+----------------------------------------------------------------
+                   medspend_k_cap |   .0021465    .001834     1.17   0.242    -.0014482    .0057411
+                                  |
+c.medspend_k_cap#c.medspend_k_cap |  -.0000647   .0002282    -0.28   0.777    -.0005119    .0003826
+                                  |
+                            _cons |   .0625593   .0021184    29.53   0.000     .0584072    .0667113
+---------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/unadjusted/simple_quadratic.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(3, 32929)       =       2.06
+                                                Prob > F          =     0.1029
+                                                R-squared         =     0.0002
+                                                Root MSE          =     .24743
+
+                                            (Std. err. adjusted for 32,930 clusters in household_id)
+----------------------------------------------------------------------------------------------------
+                                   |               Robust
+                         jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-----------------------------------+----------------------------------------------------------------
+                    medspend_k_cap |  -.0007841   .0037374    -0.21   0.834    -.0081095    .0065413
+                                   |
+ c.medspend_k_cap#c.medspend_k_cap |   .0009269   .0011379     0.81   0.415    -.0013034    .0031573
+                                   |
+ c.medspend_k_cap#c.medspend_k_cap#|
+                  c.medspend_k_cap |  -.0000738   .0000839    -0.88   0.379    -.0002381    .0000906
+                                   |
+                             _cons |   .0637866   .0025286    25.23   0.000     .0588305    .0687428
+----------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/unadjusted/simple_cubic.ster saved
+
+. 
+. *-------------------------------------------------------------------------------
+. * 5. Run models with controls
+. *-------------------------------------------------------------------------------
+. 
+. // Add demographic, health, earnings, family, job, and year controls.
+. foreach form of local forms {
+  2.     regress jobchange ``form'' `controls', `variance'
+  3.     estimates store mult_`form'
+  4.     estimates save "`results'/adjusted/mult_`form'.ster", replace
+  5. }
+
+Linear regression                               Number of obs     =     33,807
+                                                F(67, 32929)      =       4.41
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0096
+                                                Root MSE          =      .2465
+
+                                          (Std. err. adjusted for 32,930 clusters in household_id)
+--------------------------------------------------------------------------------------------------
+                                 |               Robust
+                       jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+---------------------------------+----------------------------------------------------------------
+                      medspend_k |   .0018804   .0005492     3.42   0.001      .000804    .0029568
+                             age |  -.0044423   .0012451    -3.57   0.000    -.0068827   -.0020019
+                                 |
+                     c.age#c.age |   .0000318   .0000134     2.37   0.018     5.46e-06    .0000581
+                                 |
+                      race_group |
+                          Black  |    .017659   .0056276     3.14   0.002     .0066287    .0286893
+                          Asian  |  -.0140484   .0048607    -2.89   0.004    -.0235756   -.0045212
+        Other or multiple races  |   .0337986   .0093178     3.63   0.000     .0155354    .0520618
+                                 |
+                           marst |
+         married, spouse absent  |    .016052   .0135495     1.18   0.236    -.0105056    .0426096
+                      separated  |  -.0167095   .0108309    -1.54   0.123    -.0379384    .0045194
+                       divorced  |   .0112188   .0052679     2.13   0.033     .0008935    .0215441
+                        widowed  |    .005432   .0142536     0.38   0.703    -.0225055    .0333696
+           never married/single  |  -.0014972   .0041607    -0.36   0.719    -.0096524    .0066579
+                                 |
+                 education_group |
+                    High school  |   .0084127   .0064322     1.31   0.191    -.0041947    .0210201
+      Some college or associate  |   .0169198   .0066712     2.54   0.011     .0038441    .0299956
+                       Bachelor  |   .0112904   .0070495     1.60   0.109    -.0025268    .0251076
+                       Graduate  |   .0193558   .0078382     2.47   0.014     .0039927    .0347189
+                                 |
+                          health |
+                      very good  |  -.0004184   .0032801    -0.13   0.898    -.0068476    .0060108
+                           good  |   .0043087   .0037888     1.14   0.255    -.0031174    .0117349
+                           fair  |  -.0032132   .0068406    -0.47   0.639     -.016621    .0101947
+                           poor  |   .0009436   .0190345     0.05   0.960    -.0363647    .0382518
+                                 |
+                         famsize |  -.0021895   .0010492    -2.09   0.037    -.0042459    -.000133
+                ln_real_earnings |  -.0047973   .0023526    -2.04   0.041    -.0094086    -.000186
+                                 |
+                          region |
+       middle atlantic division  |  -.0105683   .0069941    -1.51   0.131     -.024277    .0031404
+    east north central division  |  -.0025675   .0066866    -0.38   0.701    -.0156736    .0105385
+    west north central division  |  -.0036425   .0068783    -0.53   0.596    -.0171243    .0098393
+        south atlantic division  |  -.0083955   .0061987    -1.35   0.176    -.0205453    .0037542
+    east south central division  |  -.0117705   .0074625    -1.58   0.115    -.0263973    .0028563
+    west south central division  |  -.0107684   .0066071    -1.63   0.103    -.0237187    .0021818
+              mountain division  |  -.0047278   .0065564    -0.72   0.471    -.0175785     .008123
+               pacific division  |  -.0119519   .0061905    -1.93   0.054    -.0240855    .0001817
+                                 |
+                        classwly |
+    federal government employee  |  -.0221388   .0070289    -3.15   0.002    -.0359157   -.0083618
+      state government employee  |   .0027666   .0072181     0.38   0.702    -.0113812    .0169144
+      local government employee  |   .0016165   .0070558     0.23   0.819    -.0122131    .0154461
+                                 |
+                        firmsize |
+                       10 to 24  |   .0055855   .0078874     0.71   0.479    -.0098741     .021045
+                       25 to 99  |   .0082924   .0085087     0.97   0.330     -.008385    .0249698
+                     100 to 499  |   .0001238   .0075193     0.02   0.987    -.0146144    .0148619
+                     500 to 999  |   -.001149   .0085522    -0.13   0.893    -.0179117    .0156136
+                          1000+  |  -.0110091   .0070122    -1.57   0.116    -.0247532     .002735
+                                 |
+                  industry_group |
+                         Mining  |  -.0080179     .02316    -0.35   0.729    -.0534123    .0373765
+                      Utilities  |  -.0218008   .0212651    -1.03   0.305    -.0634812    .0198796
+                   Construction  |  -.0136748   .0207896    -0.66   0.511    -.0544233    .0270736
+                  Manufacturing  |  -.0069238   .0202437    -0.34   0.732    -.0466022    .0327545
+                      Wholesale  |  -.0144029   .0210842    -0.68   0.495    -.0557288     .026923
+                         Retail  |  -.0030702   .0206521    -0.15   0.882    -.0435491    .0374087
+     Transportation warehousing  |  -.0035579   .0206335    -0.17   0.863    -.0440002    .0368844
+                    Information  |  -.0064512   .0215868    -0.30   0.765    -.0487621    .0358597
+  Finance insurance real estate  |  -.0091964   .0206803    -0.44   0.657    -.0497304    .0313377
+ Professional business services  |  -.0020474   .0203958    -0.10   0.920     -.042024    .0379292
+                      Education  |   .0000871   .0210473     0.00   0.997    -.0411664    .0413405
+       Health social assistance  |   .0054564   .0208134     0.26   0.793    -.0353386    .0462513
+        Arts accommodation food  |  -.0000613   .0214062    -0.00   0.998    -.0420182    .0418956
+                 Other services  |   .0145157   .0222618     0.65   0.514    -.0291183    .0581496
+          Public administration  |  -.0024919   .0207801    -0.12   0.905    -.0432216    .0382378
+                                 |
+                occupation_group |
+                        Service  |  -.0043728   .0058499    -0.75   0.455    -.0158388    .0070932
+                          Sales  |  -.0003448   .0061232    -0.06   0.955    -.0123466    .0116569
+                 Office support  |     .00263   .0066184     0.40   0.691    -.0103423    .0156022
+       Farming fishing forestry  |  -.0291349   .0245494    -1.19   0.235    -.0772525    .0189828
+        Construction extraction  |   .0025795   .0073057     0.35   0.724    -.0117399    .0168989
+Installation maintenance repair  |  -.0068936   .0061048    -1.13   0.259    -.0188593     .005072
+                     Production  |  -.0068749   .0057199    -1.20   0.229    -.0180861    .0043363
+ Transportation material moving  |   .0002696   .0059428     0.05   0.964    -.0113785    .0119178
+                                 |
+                        grpdeply |
+                            yes  |   .0198753   .0181264     1.10   0.273     -.015653    .0554037
+                                 |
+                            year |
+                           2020  |  -.0075075   .0048063    -1.56   0.118     -.016928     .001913
+                           2021  |  -.0037616   .0048838    -0.77   0.441    -.0133341    .0058109
+                           2022  |  -.0054376   .0049008    -1.11   0.267    -.0150433    .0041681
+                           2023  |   -.000672   .0050389    -0.13   0.894    -.0105484    .0092043
+                           2024  |  -.0099135   .0048719    -2.03   0.042    -.0194627   -.0003643
+                           2025  |  -.0030909   .0051887    -0.60   0.551    -.0132609    .0070791
+                                 |
+                           _cons |   .2592098   .0410653     6.31   0.000     .1787203    .3396994
+--------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/adjusted/mult_uncapped.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(67, 32929)      =       4.52
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0098
+                                                Root MSE          =     .24648
+
+                                          (Std. err. adjusted for 32,930 clusters in household_id)
+--------------------------------------------------------------------------------------------------
+                                 |               Robust
+                       jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+---------------------------------+----------------------------------------------------------------
+                  medspend_k_cap |    .003343    .000768     4.35   0.000     .0018377    .0048483
+                             age |   -.004423   .0012449    -3.55   0.000     -.006863    -.001983
+                                 |
+                     c.age#c.age |   .0000314   .0000134     2.33   0.020     5.04e-06    .0000577
+                                 |
+                      race_group |
+                          Black  |   .0178543   .0056286     3.17   0.002      .006822    .0288867
+                          Asian  |  -.0135954   .0048638    -2.80   0.005    -.0231287   -.0040621
+        Other or multiple races  |   .0338411   .0093165     3.63   0.000     .0155805    .0521018
+                                 |
+                           marst |
+         married, spouse absent  |   .0167119   .0135492     1.23   0.217    -.0098451    .0432688
+                      separated  |  -.0161893   .0108307    -1.49   0.135    -.0374179    .0050393
+                       divorced  |   .0120647   .0052716     2.29   0.022     .0017322    .0223973
+                        widowed  |    .006019   .0142548     0.42   0.673    -.0219209    .0339589
+           never married/single  |   -.000885   .0041608    -0.21   0.832    -.0090403    .0072703
+                                 |
+                 education_group |
+                    High school  |   .0079677   .0064335     1.24   0.216    -.0046421    .0205776
+      Some college or associate  |   .0163409   .0066754     2.45   0.014     .0032568    .0294249
+                       Bachelor  |   .0106764   .0070552     1.51   0.130    -.0031521    .0245048
+                       Graduate  |   .0187588   .0078417     2.39   0.017     .0033888    .0341288
+                                 |
+                          health |
+                      very good  |  -.0006105   .0032798    -0.19   0.852     -.007039     .005818
+                           good  |   .0038366   .0037937     1.01   0.312    -.0035992    .0112723
+                           fair  |  -.0042718   .0068415    -0.62   0.532    -.0176814    .0091377
+                           poor  |  -.0003863   .0190264    -0.02   0.984    -.0376787    .0369061
+                                 |
+                         famsize |  -.0024749   .0010566    -2.34   0.019    -.0045458    -.000404
+                ln_real_earnings |  -.0050283   .0023541    -2.14   0.033    -.0096423   -.0004142
+                                 |
+                          region |
+       middle atlantic division  |  -.0103257   .0069928    -1.48   0.140    -.0240319    .0033804
+    east north central division  |  -.0028075   .0066886    -0.42   0.675    -.0159174    .0103024
+    west north central division  |  -.0039912   .0068766    -0.58   0.562    -.0174696    .0094873
+        south atlantic division  |   -.008363   .0061976    -1.35   0.177    -.0205105    .0037845
+    east south central division  |   -.011652   .0074606    -1.56   0.118     -.026275     .002971
+    west south central division  |   -.010908   .0066059    -1.65   0.099    -.0238558    .0020399
+              mountain division  |  -.0049377   .0065545    -0.75   0.451    -.0177847    .0079094
+               pacific division  |  -.0117002     .00619    -1.89   0.059    -.0238328    .0004324
+                                 |
+                        classwly |
+    federal government employee  |  -.0217298   .0070284    -3.09   0.002    -.0355057   -.0079539
+      state government employee  |   .0029262   .0072181     0.41   0.685    -.0112215    .0170739
+      local government employee  |   .0017054    .007054     0.24   0.809    -.0121207    .0155314
+                                 |
+                        firmsize |
+                       10 to 24  |   .0056029   .0078868     0.71   0.477    -.0098556    .0210613
+                       25 to 99  |   .0082797   .0085093     0.97   0.331    -.0083988    .0249581
+                     100 to 499  |   .0000918    .007519     0.01   0.990    -.0146457    .0148293
+                     500 to 999  |  -.0011109   .0085515    -0.13   0.897    -.0178721    .0156503
+                          1000+  |  -.0110881   .0070119    -1.58   0.114    -.0248318    .0026555
+                                 |
+                  industry_group |
+                         Mining  |  -.0080513   .0231367    -0.35   0.728       -.0534    .0372974
+                      Utilities  |  -.0218175   .0212395    -1.03   0.304    -.0634476    .0198127
+                   Construction  |  -.0137292   .0207644    -0.66   0.508    -.0544283    .0269698
+                  Manufacturing  |   -.006888   .0202175    -0.34   0.733     -.046515    .0327391
+                      Wholesale  |  -.0143812   .0210583    -0.68   0.495    -.0556563    .0268939
+                         Retail  |   -.003141   .0206269    -0.15   0.879    -.0435704    .0372885
+     Transportation warehousing  |  -.0035773   .0206089    -0.17   0.862    -.0439715     .036817
+                    Information  |  -.0065659   .0215671    -0.30   0.761    -.0488381    .0357064
+  Finance insurance real estate  |  -.0093665   .0206568    -0.45   0.650    -.0498545    .0311216
+ Professional business services  |  -.0022243   .0203718    -0.11   0.913    -.0421538    .0377052
+                      Education  |   .0001786   .0210218     0.01   0.993    -.0410248     .041382
+       Health social assistance  |   .0055044   .0207876     0.26   0.791      -.03524    .0462488
+        Arts accommodation food  |   .0000403   .0213824     0.00   0.998      -.04187    .0419506
+                 Other services  |   .0144312   .0222396     0.65   0.516    -.0291592    .0580216
+          Public administration  |  -.0024301   .0207553    -0.12   0.907    -.0431112     .038251
+                                 |
+                occupation_group |
+                        Service  |   -.004074   .0058504    -0.70   0.486    -.0155411     .007393
+                          Sales  |  -.0001703   .0061226    -0.03   0.978    -.0121709    .0118302
+                 Office support  |   .0028971   .0066194     0.44   0.662    -.0100772    .0158714
+       Farming fishing forestry  |  -.0287157   .0245169    -1.17   0.242    -.0767696    .0193383
+        Construction extraction  |   .0030068   .0073069     0.41   0.681     -.011315    .0173286
+Installation maintenance repair  |  -.0065877   .0061053    -1.08   0.281    -.0185543    .0053788
+                     Production  |  -.0065155   .0057214    -1.14   0.255    -.0177296    .0046986
+ Transportation material moving  |    .000604   .0059425     0.10   0.919    -.0110436    .0122516
+                                 |
+                        grpdeply |
+                            yes  |   .0193344   .0181371     1.07   0.286    -.0162151    .0548838
+                                 |
+                            year |
+                           2020  |  -.0075503   .0048055    -1.57   0.116    -.0169692    .0018686
+                           2021  |  -.0035888   .0048842    -0.73   0.462    -.0131621    .0059845
+                           2022  |  -.0052824   .0049003    -1.08   0.281    -.0148871    .0043224
+                           2023  |  -.0004782   .0050383    -0.09   0.924    -.0103534     .009397
+                           2024  |  -.0098979   .0048715    -2.03   0.042    -.0194463   -.0003495
+                           2025  |  -.0030576   .0051884    -0.59   0.556    -.0132271     .007112
+                                 |
+                           _cons |   .2607588   .0410642     6.35   0.000     .1802715    .3412461
+--------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/adjusted/mult_capped.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(67, 32929)      =       4.36
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0095
+                                                Root MSE          =     .24651
+
+                                          (Std. err. adjusted for 32,930 clusters in household_id)
+--------------------------------------------------------------------------------------------------
+                                 |               Robust
+                       jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+---------------------------------+----------------------------------------------------------------
+                     ln_medspend |   .0026358   .0008436     3.12   0.002     .0009824    .0042892
+                             age |  -.0043985   .0012448    -3.53   0.000    -.0068383   -.0019586
+                                 |
+                     c.age#c.age |   .0000312   .0000134     2.32   0.020     4.88e-06    .0000576
+                                 |
+                      race_group |
+                          Black  |    .017867   .0056331     3.17   0.002      .006826     .028908
+                          Asian  |  -.0137705   .0048686    -2.83   0.005    -.0233131   -.0042279
+        Other or multiple races  |   .0338957   .0093164     3.64   0.000     .0156352    .0521563
+                                 |
+                           marst |
+         married, spouse absent  |   .0170878   .0135572     1.26   0.208    -.0094847    .0436604
+                      separated  |  -.0158223   .0108454    -1.46   0.145    -.0370797    .0054351
+                       divorced  |   .0119818   .0053116     2.26   0.024     .0015709    .0223928
+                        widowed  |   .0056533    .014258     0.40   0.692     -.022293    .0335995
+           never married/single  |  -.0004576   .0041879    -0.11   0.913    -.0086661    .0077508
+                                 |
+                 education_group |
+                    High school  |   .0077894   .0064491     1.21   0.227    -.0048511    .0204299
+      Some college or associate  |   .0161655    .006696     2.41   0.016      .003041      .02929
+                       Bachelor  |    .010565   .0070732     1.49   0.135    -.0032987    .0244287
+                       Graduate  |   .0186629   .0078558     2.38   0.018     .0032652    .0340606
+                                 |
+                          health |
+                      very good  |  -.0007917   .0032868    -0.24   0.810    -.0072338    .0056504
+                           good  |     .00404   .0038033     1.06   0.288    -.0034146    .0114947
+                           fair  |  -.0034925   .0068435    -0.51   0.610     -.016906    .0099209
+                           poor  |   .0017786    .018965     0.09   0.925    -.0353935    .0389507
+                                 |
+                         famsize |  -.0022771   .0010531    -2.16   0.031    -.0043412   -.0002131
+                ln_real_earnings |   -.004946   .0023575    -2.10   0.036    -.0095667   -.0003253
+                                 |
+                          region |
+       middle atlantic division  |  -.0101431   .0069923    -1.45   0.147    -.0238483     .003562
+    east north central division  |  -.0023922   .0066838    -0.36   0.720    -.0154927    .0107083
+    west north central division  |  -.0034888    .006876    -0.51   0.612    -.0169659    .0099883
+        south atlantic division  |  -.0080728   .0061971    -1.30   0.193    -.0202193    .0040737
+    east south central division  |   -.011457    .007461    -1.54   0.125    -.0260808    .0031668
+    west south central division  |  -.0103897   .0066067    -1.57   0.116    -.0233391    .0025596
+              mountain division  |  -.0044577   .0065544    -0.68   0.496    -.0173045    .0083891
+               pacific division  |  -.0115357   .0061873    -1.86   0.062     -.023663    .0005916
+                                 |
+                        classwly |
+    federal government employee  |  -.0218739    .007034    -3.11   0.002    -.0356609   -.0080869
+      state government employee  |   .0025054   .0072195     0.35   0.729     -.011645    .0166558
+      local government employee  |   .0014262   .0070554     0.20   0.840    -.0124027    .0152551
+                                 |
+                        firmsize |
+                       10 to 24  |   .0053698   .0078859     0.68   0.496     -.010087    .0208265
+                       25 to 99  |   .0078054   .0085091     0.92   0.359    -.0088727    .0244836
+                     100 to 499  |  -.0002044   .0075186    -0.03   0.978    -.0149412    .0145323
+                     500 to 999  |  -.0016241   .0085558    -0.19   0.849    -.0183937    .0151455
+                          1000+  |  -.0115089   .0070124    -1.64   0.101    -.0252534    .0022356
+                                 |
+                  industry_group |
+                         Mining  |  -.0076333   .0231631    -0.33   0.742    -.0530338    .0377672
+                      Utilities  |  -.0215017   .0212648    -1.01   0.312    -.0631815    .0201781
+                   Construction  |  -.0132735   .0207902    -0.64   0.523    -.0540229     .027476
+                  Manufacturing  |  -.0063516    .020242    -0.31   0.754    -.0460266    .0333233
+                      Wholesale  |  -.0137858    .021083    -0.65   0.513    -.0551093    .0275377
+                         Retail  |  -.0025143   .0206507    -0.12   0.903    -.0429905    .0379619
+     Transportation warehousing  |  -.0030607    .020635    -0.15   0.882     -.043506    .0373846
+                    Information  |  -.0061371   .0215916    -0.28   0.776    -.0484575    .0361833
+  Finance insurance real estate  |   -.008665   .0206796    -0.42   0.675    -.0491978    .0318678
+ Professional business services  |  -.0017241   .0203956    -0.08   0.933    -.0417002     .038252
+                      Education  |   .0004443   .0210447     0.02   0.983     -.040804    .0416926
+       Health social assistance  |   .0060793   .0208101     0.29   0.770    -.0347093    .0468679
+        Arts accommodation food  |   .0005153   .0214092     0.02   0.981    -.0414474    .0424781
+                 Other services  |   .0145809   .0222634     0.65   0.513    -.0290563     .058218
+          Public administration  |  -.0021753   .0207781    -0.10   0.917    -.0429011    .0385504
+                                 |
+                occupation_group |
+                        Service  |  -.0042235    .005852    -0.72   0.470    -.0156937    .0072467
+                          Sales  |  -.0003348    .006124    -0.05   0.956    -.0123381    .0116686
+                 Office support  |    .002656   .0066202     0.40   0.688    -.0103198    .0156317
+       Farming fishing forestry  |  -.0284181    .024576    -1.16   0.248    -.0765878    .0197517
+        Construction extraction  |   .0026338   .0073089     0.36   0.719    -.0116919    .0169596
+Installation maintenance repair  |  -.0067666    .006109    -1.11   0.268    -.0187406    .0052073
+                     Production  |  -.0069337   .0057226    -1.21   0.226    -.0181503    .0042828
+ Transportation material moving  |   .0002674   .0059451     0.04   0.964    -.0113852      .01192
+                                 |
+                        grpdeply |
+                            yes  |   .0197649   .0181465     1.09   0.276     -.015803    .0553327
+                                 |
+                            year |
+                           2020  |  -.0075436   .0048073    -1.57   0.117    -.0169662    .0018789
+                           2021  |   -.003675   .0048843    -0.75   0.452    -.0132483    .0058983
+                           2022  |  -.0054092   .0049003    -1.10   0.270    -.0150139    .0041955
+                           2023  |  -.0006959   .0050381    -0.14   0.890    -.0105709     .009179
+                           2024  |  -.0100409   .0048735    -2.06   0.039    -.0195931   -.0004886
+                           2025  |  -.0031568   .0051907    -0.61   0.543    -.0133308    .0070173
+                                 |
+                           _cons |   .2466526   .0409918     6.02   0.000     .1663073     .326998
+--------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/adjusted/mult_logged.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(68, 32929)      =       4.52
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0099
+                                                Root MSE          =     .24646
+
+                                           (Std. err. adjusted for 32,930 clusters in household_id)
+---------------------------------------------------------------------------------------------------
+                                  |               Robust
+                        jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+----------------------------------+----------------------------------------------------------------
+                   medspend_k_cap |   .0069811   .0019355     3.61   0.000     .0031874    .0107747
+                                  |
+c.medspend_k_cap#c.medspend_k_cap |  -.0004716   .0002335    -2.02   0.043    -.0009293   -.0000139
+                                  |
+                              age |  -.0043997   .0012444    -3.54   0.000    -.0068387   -.0019606
+                                  |
+                      c.age#c.age |   .0000309   .0000134     2.30   0.021     4.61e-06    .0000573
+                                  |
+                       race_group |
+                           Black  |   .0180314   .0056301     3.20   0.001     .0069962    .0290665
+                           Asian  |  -.0133784   .0048647    -2.75   0.006    -.0229134   -.0038434
+         Other or multiple races  |   .0338489   .0093171     3.63   0.000     .0155871    .0521108
+                                  |
+                            marst |
+          married, spouse absent  |   .0176099   .0135527     1.30   0.194    -.0089539    .0441737
+                       separated  |  -.0154194   .0108381    -1.42   0.155    -.0366625    .0058236
+                        divorced  |   .0129426   .0052931     2.45   0.014     .0025679    .0233173
+                         widowed  |   .0066127   .0142583     0.46   0.643    -.0213341    .0345595
+            never married/single  |  -.0000137   .0041792    -0.00   0.997    -.0082051    .0081776
+                                  |
+                  education_group |
+                     High school  |   .0076051   .0064376     1.18   0.237    -.0050129    .0202231
+       Some college or associate  |   .0158854    .006681     2.38   0.017     .0027903    .0289804
+                        Bachelor  |    .010136   .0070606     1.44   0.151    -.0037031    .0239751
+                        Graduate  |   .0182831   .0078439     2.33   0.020     .0029087    .0336576
+                                  |
+                           health |
+                       very good  |   -.000858    .003281    -0.26   0.794    -.0072889     .005573
+                            good  |   .0034708   .0037975     0.91   0.361    -.0039724    .0109139
+                            fair  |  -.0048665   .0068428    -0.71   0.477    -.0182787    .0085457
+                            poor  |  -.0007425   .0190387    -0.04   0.969     -.038059     .036574
+                                  |
+                          famsize |  -.0026281   .0010569    -2.49   0.013    -.0046997   -.0005566
+                 ln_real_earnings |  -.0052218   .0023559    -2.22   0.027    -.0098395   -.0006042
+                                  |
+                           region |
+        middle atlantic division  |  -.0100768   .0069947    -1.44   0.150    -.0237866     .003633
+     east north central division  |  -.0029428   .0066892    -0.44   0.660    -.0160539    .0101684
+     west north central division  |  -.0039839   .0068758    -0.58   0.562    -.0174608     .009493
+         south atlantic division  |   -.008094   .0061983    -1.31   0.192    -.0202428    .0040549
+     east south central division  |  -.0113605   .0074618    -1.52   0.128     -.025986    .0032649
+     west south central division  |  -.0106213   .0066065    -1.61   0.108    -.0235704    .0023278
+               mountain division  |  -.0048529   .0065549    -0.74   0.459    -.0177007    .0079949
+                pacific division  |  -.0112196   .0061971    -1.81   0.070    -.0233661    .0009269
+                                  |
+                         classwly |
+     federal government employee  |  -.0216055   .0070278    -3.07   0.002    -.0353803   -.0078308
+       state government employee  |   .0029372   .0072189     0.41   0.684    -.0112121    .0170866
+       local government employee  |   .0017144   .0070544     0.24   0.808    -.0121126    .0155413
+                                  |
+                         firmsize |
+                        10 to 24  |   .0055795   .0078872     0.71   0.479    -.0098796    .0210387
+                        25 to 99  |   .0081679   .0085104     0.96   0.337    -.0085128    .0248486
+                      100 to 499  |   .0000239   .0075194     0.00   0.997    -.0147145    .0147623
+                      500 to 999  |  -.0013233   .0085542    -0.15   0.877    -.0180899    .0154434
+                           1000+  |   -.011319    .007012    -1.61   0.106    -.0250627    .0024247
+                                  |
+                   industry_group |
+                          Mining  |  -.0079392   .0231172    -0.34   0.731    -.0532497    .0373712
+                       Utilities  |  -.0218533   .0212176    -1.03   0.303    -.0634406     .019734
+                    Construction  |  -.0135433   .0207412    -0.65   0.514    -.0541969    .0271103
+                   Manufacturing  |  -.0067663   .0201944    -0.34   0.738     -.046348    .0328154
+                       Wholesale  |  -.0141737   .0210353    -0.67   0.500    -.0554037    .0270563
+                          Retail  |  -.0029778   .0206037    -0.14   0.885    -.0433618    .0374062
+      Transportation warehousing  |  -.0034038   .0205869    -0.17   0.869    -.0437548    .0369472
+                     Information  |  -.0064184   .0215447    -0.30   0.766    -.0486468    .0358101
+   Finance insurance real estate  |  -.0092512    .020634    -0.45   0.654    -.0496947    .0311923
+  Professional business services  |  -.0021229   .0203487    -0.10   0.917    -.0420071    .0377614
+                       Education  |   .0003735   .0209991     0.02   0.986    -.0407855    .0415325
+        Health social assistance  |   .0057742   .0207645     0.28   0.781    -.0349249    .0464733
+         Arts accommodation food  |   .0001752   .0213614     0.01   0.993    -.0416939    .0420443
+                  Other services  |   .0144173   .0222193     0.65   0.516    -.0291333     .057968
+           Public administration  |  -.0022634   .0207343    -0.11   0.913    -.0429034    .0383766
+                                  |
+                 occupation_group |
+                         Service  |  -.0039725   .0058505    -0.68   0.497    -.0154398    .0074947
+                           Sales  |  -.0000984    .006122    -0.02   0.987    -.0120977    .0119008
+                  Office support  |   .0029536   .0066199     0.45   0.655    -.0100217    .0159288
+        Farming fishing forestry  |  -.0281331   .0245046    -1.15   0.251     -.076163    .0198968
+         Construction extraction  |   .0030891   .0073081     0.42   0.673     -.011235    .0174132
+ Installation maintenance repair  |  -.0065027   .0061058    -1.07   0.287    -.0184702    .0054649
+                      Production  |  -.0063436   .0057231    -1.11   0.268    -.0175612    .0048739
+  Transportation material moving  |    .000769   .0059436     0.13   0.897    -.0108805    .0124186
+                                  |
+                         grpdeply |
+                             yes  |   .0193131   .0181458     1.06   0.287    -.0162532    .0548795
+                                  |
+                             year |
+                            2020  |  -.0076281   .0048053    -1.59   0.112    -.0170466    .0017905
+                            2021  |  -.0035549   .0048838    -0.73   0.467    -.0131274    .0060176
+                            2022  |  -.0053365   .0049001    -1.09   0.276     -.014941    .0042679
+                            2023  |  -.0005328   .0050377    -0.11   0.916    -.0104068    .0093412
+                            2024  |  -.0100006   .0048722    -2.05   0.040    -.0195502    -.000451
+                            2025  |  -.0031847   .0051904    -0.61   0.540    -.0133581    .0069887
+                                  |
+                            _cons |   .2605513   .0410454     6.35   0.000     .1801009    .3410016
+---------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/adjusted/mult_quadratic.ster saved
+
+Linear regression                               Number of obs     =     33,807
+                                                F(69, 32929)      =       4.45
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0099
+                                                Root MSE          =     .24647
+
+                                            (Std. err. adjusted for 32,930 clusters in household_id)
+----------------------------------------------------------------------------------------------------
+                                   |               Robust
+                         jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-----------------------------------+----------------------------------------------------------------
+                    medspend_k_cap |   .0080613   .0038695     2.08   0.037      .000477    .0156457
+                                   |
+ c.medspend_k_cap#c.medspend_k_cap |  -.0008296    .001151    -0.72   0.471    -.0030857    .0014264
+                                   |
+ c.medspend_k_cap#c.medspend_k_cap#|
+                  c.medspend_k_cap |   .0000265   .0000843     0.31   0.753    -.0001387    .0001916
+                                   |
+                               age |  -.0043981   .0012443    -3.53   0.000     -.006837   -.0019592
+                                   |
+                       c.age#c.age |   .0000309   .0000134     2.30   0.021     4.58e-06    .0000572
+                                   |
+                        race_group |
+                            Black  |   .0180562   .0056305     3.21   0.001     .0070201    .0290922
+                            Asian  |  -.0133832   .0048643    -2.75   0.006    -.0229174   -.0038489
+          Other or multiple races  |    .033871   .0093183     3.63   0.000     .0156068    .0521353
+                                   |
+                             marst |
+           married, spouse absent  |   .0176939   .0135549     1.31   0.192    -.0088741    .0442619
+                        separated  |  -.0153409   .0108461    -1.41   0.157    -.0365996    .0059178
+                         divorced  |    .013015   .0053019     2.45   0.014     .0026232    .0234069
+                          widowed  |   .0066514    .014259     0.47   0.641    -.0212968    .0345996
+             never married/single  |   .0000764   .0041892     0.02   0.985    -.0081347    .0082875
+                                   |
+                   education_group |
+                      High school  |   .0075636    .006438     1.17   0.240     -.005055    .0201823
+        Some college or associate  |   .0158318   .0066818     2.37   0.018     .0027352    .0289284
+                         Bachelor  |   .0100902   .0070597     1.43   0.153     -.003747    .0239274
+                         Graduate  |   .0182241   .0078414     2.32   0.020     .0028547    .0335934
+                                   |
+                            health |
+                        very good  |  -.0008835   .0032809    -0.27   0.788    -.0073142    .0055473
+                             good  |   .0034299   .0037987     0.90   0.367    -.0040157    .0108756
+                             fair  |  -.0049015   .0068469    -0.72   0.474    -.0183217    .0085186
+                             poor  |  -.0007865   .0190277    -0.04   0.967    -.0380814    .0365084
+                                   |
+                           famsize |   -.002646   .0010569    -2.50   0.012    -.0047176   -.0005744
+                  ln_real_earnings |  -.0052432   .0023565    -2.22   0.026     -.009862   -.0006243
+                                   |
+                            region |
+         middle atlantic division  |  -.0100514   .0069922    -1.44   0.151    -.0237565    .0036536
+      east north central division  |  -.0029387    .006689    -0.44   0.660    -.0160493     .010172
+      west north central division  |  -.0039488   .0068733    -0.57   0.566    -.0174206     .009523
+          south atlantic division  |  -.0080607    .006198    -1.30   0.193     -.020209    .0040876
+      east south central division  |  -.0113378   .0074593    -1.52   0.129    -.0259583    .0032827
+      west south central division  |  -.0105927   .0066061    -1.60   0.109    -.0235409    .0023555
+                mountain division  |   -.004835   .0065551    -0.74   0.461    -.0176832    .0080132
+                 pacific division  |   -.011178   .0061949    -1.80   0.071    -.0233202    .0009643
+                                   |
+                          classwly |
+      federal government employee  |  -.0216305   .0070304    -3.08   0.002    -.0354104   -.0078506
+        state government employee  |   .0029272   .0072182     0.41   0.685    -.0112208    .0170752
+        local government employee  |   .0017071   .0070543     0.24   0.809    -.0121196    .0155338
+                                   |
+                          firmsize |
+                         10 to 24  |   .0055874    .007887     0.71   0.479    -.0098714    .0210463
+                         25 to 99  |   .0081612   .0085109     0.96   0.338    -.0085204    .0248429
+                       100 to 499  |   3.55e-06   .0075194     0.00   1.000    -.0147348    .0147419
+                       500 to 999  |  -.0013434   .0085556    -0.16   0.875    -.0181126    .0154259
+                            1000+  |  -.0113348   .0070127    -1.62   0.106      -.02508    .0024103
+                                   |
+                    industry_group |
+                           Mining  |  -.0078835   .0231178    -0.34   0.733    -.0531953    .0374282
+                        Utilities  |  -.0217925   .0212206    -1.03   0.304    -.0633856    .0198006
+                     Construction  |  -.0135255    .020743    -0.65   0.514    -.0541826    .0271316
+                    Manufacturing  |  -.0067306   .0201968    -0.33   0.739     -.046317    .0328557
+                        Wholesale  |  -.0141522   .0210363    -0.67   0.501    -.0553841    .0270797
+                           Retail  |  -.0029579   .0206048    -0.14   0.886     -.043344    .0374282
+       Transportation warehousing  |  -.0033781   .0205893    -0.16   0.870    -.0437338    .0369776
+                      Information  |  -.0064128   .0215455    -0.30   0.766    -.0486428    .0358171
+    Finance insurance real estate  |  -.0092343   .0206352    -0.45   0.655    -.0496801    .0312115
+   Professional business services  |   -.002113   .0203497    -0.10   0.917    -.0419992    .0377733
+                        Education  |   .0003876   .0209999     0.02   0.985    -.0407729     .041548
+         Health social assistance  |   .0058126   .0207665     0.28   0.780    -.0348906    .0465158
+          Arts accommodation food  |   .0001912   .0213625     0.01   0.993    -.0416801    .0420626
+                   Other services  |    .014447   .0222202     0.65   0.516    -.0291055    .0579994
+            Public administration  |  -.0022458   .0207358    -0.11   0.914    -.0428887    .0383972
+                                   |
+                  occupation_group |
+                          Service  |  -.0039662   .0058506    -0.68   0.498    -.0154336    .0075012
+                            Sales  |   -.000104   .0061216    -0.02   0.986    -.0121026    .0118946
+                   Office support  |   .0029498   .0066196     0.45   0.656    -.0100249    .0159244
+         Farming fishing forestry  |  -.0280901   .0245064    -1.15   0.252    -.0761234    .0199433
+          Construction extraction  |   .0030883   .0073085     0.42   0.673    -.0112367    .0174132
+  Installation maintenance repair  |  -.0064972   .0061063    -1.06   0.287    -.0184657    .0054714
+                       Production  |  -.0063516   .0057224    -1.11   0.267    -.0175677    .0048644
+   Transportation material moving  |   .0007864   .0059437     0.13   0.895    -.0108634    .0124362
+                                   |
+                          grpdeply |
+                              yes  |    .019291    .018148     1.06   0.288    -.0162798    .0548618
+                                   |
+                              year |
+                             2020  |  -.0076448   .0048057    -1.59   0.112     -.017064    .0017745
+                             2021  |  -.0035632   .0048835    -0.73   0.466    -.0131351    .0060087
+                             2022  |  -.0053307   .0049003    -1.09   0.277    -.0149354     .004274
+                             2023  |  -.0005572   .0050373    -0.11   0.912    -.0104306    .0093162
+                             2024  |  -.0100145   .0048738    -2.05   0.040    -.0195674   -.0004616
+                             2025  |  -.0031941   .0051912    -0.62   0.538     -.013369    .0069808
+                                   |
+                             _cons |    .260374   .0410492     6.34   0.000      .179916     .340832
+----------------------------------------------------------------------------------------------------
+file ./results/quantitative_longitudinal/adjusted/mult_cubic.ster saved
+
+. 
+. *-------------------------------------------------------------------------------
+. * 6. Check nonlinear terms and fitted probabilities
+. *-------------------------------------------------------------------------------
+. 
+. // Test nonlinear terms jointly and count fitted values outside zero to one.
+. foreach specification in simple mult {
+  2.     estimates restore `specification'_quadratic
+  3.     test c.medspend_k_cap#c.medspend_k_cap
+  4.     estimates restore `specification'_cubic
+  5.     test c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap
+  6.     test c.medspend_k_cap#c.medspend_k_cap c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap
+  7.     foreach form of local forms {
+  8.         estimates restore `specification'_`form'
+  9.         predict double fitted_probability if e(sample), xb
+ 10.         display "Fitted probabilities outside [0,1]: `specification'_`form'"
+ 11.         count if (fitted_probability < 0 | fitted_probability > 1) & !missing(fitted_probability)
+ 12.         drop fitted_probability
+ 13.     }
+ 14. }
+(results simple_quadratic are active now)
+
+ ( 1)  c.medspend_k_cap#c.medspend_k_cap = 0
+
+       F(  1, 32929) =    0.08
+            Prob > F =    0.7768
+(results simple_cubic are active now)
+
+ ( 1)  c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap = 0
+
+       F(  1, 32929) =    0.77
+            Prob > F =    0.3788
+
+ ( 1)  c.medspend_k_cap#c.medspend_k_cap = 0
+ ( 2)  c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap = 0
+
+       F(  2, 32929) =    0.42
+            Prob > F =    0.6599
+(results simple_uncapped are active now)
+Fitted probabilities outside [0,1]: simple_uncapped
+  0
+(results simple_capped are active now)
+Fitted probabilities outside [0,1]: simple_capped
+  0
+(results simple_logged are active now)
+Fitted probabilities outside [0,1]: simple_logged
+  0
+(results simple_quadratic are active now)
+Fitted probabilities outside [0,1]: simple_quadratic
+  0
+(results simple_cubic are active now)
+Fitted probabilities outside [0,1]: simple_cubic
+  0
+(results mult_quadratic are active now)
+
+ ( 1)  c.medspend_k_cap#c.medspend_k_cap = 0
+
+       F(  1, 32929) =    4.08
+            Prob > F =    0.0435
+(results mult_cubic are active now)
+
+ ( 1)  c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap = 0
+
+       F(  1, 32929) =    0.10
+            Prob > F =    0.7535
+
+ ( 1)  c.medspend_k_cap#c.medspend_k_cap = 0
+ ( 2)  c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap = 0
+
+       F(  2, 32929) =    2.13
+            Prob > F =    0.1189
+(results mult_uncapped are active now)
+Fitted probabilities outside [0,1]: mult_uncapped
+  29
+(results mult_capped are active now)
+Fitted probabilities outside [0,1]: mult_capped
+  34
+(results mult_logged are active now)
+Fitted probabilities outside [0,1]: mult_logged
+  35
+(results mult_quadratic are active now)
+Fitted probabilities outside [0,1]: mult_quadratic
+  45
+(results mult_cubic are active now)
+Fitted probabilities outside [0,1]: mult_cubic
+  49
+
+. 
+. *-------------------------------------------------------------------------------
+. * 7. Comparison and results
+. *-------------------------------------------------------------------------------
+. 
+. // Export separate five-column tables for unadjusted and adjusted models.
+. foreach specification in simple mult {
+  2.     local folder "unadjusted"
+  3.     if "`specification'" == "mult" local folder "adjusted"
+  4.     local write_mode "replace"
+  5.     local adjusted "None"
+  6.     if "`specification'" == "mult" local adjusted "Demographics + health + earnings + family + job 
+> + year"
+  7.     foreach form of local forms {
+  8.         estimates restore `specification'_`form'
+  9.         outreg2 using "`results'/`folder'/`specification'_comparison.doc", `write_mode' word ctitle
+> ("`form'") keep(medspend_k medspend_k_cap ln_medspend c.medspend_k_cap#c.medspend_k_cap c.medspend_k_c
+> ap#c.medspend_k_cap#c.medspend_k_cap) dec(6) addtext(Controls, `adjusted', SE clustering, Household, W
+> eights, None)
+ 10.         local write_mode "append"
+ 11.     }
+ 12. }
+(results simple_uncapped are active now)
+./results/quantitative_longitudinal/unadjusted/simple_comparison.doc
+dir : seeout
+(results simple_capped are active now)
+./results/quantitative_longitudinal/unadjusted/simple_comparison.doc
+dir : seeout
+(results simple_logged are active now)
+./results/quantitative_longitudinal/unadjusted/simple_comparison.doc
+dir : seeout
+(results simple_quadratic are active now)
+./results/quantitative_longitudinal/unadjusted/simple_comparison.doc
+dir : seeout
+(results simple_cubic are active now)
+./results/quantitative_longitudinal/unadjusted/simple_comparison.doc
+dir : seeout
+(results mult_uncapped are active now)
+./results/quantitative_longitudinal/adjusted/mult_comparison.doc
+dir : seeout
+(results mult_capped are active now)
+./results/quantitative_longitudinal/adjusted/mult_comparison.doc
+dir : seeout
+(results mult_logged are active now)
+./results/quantitative_longitudinal/adjusted/mult_comparison.doc
+dir : seeout
+(results mult_quadratic are active now)
+./results/quantitative_longitudinal/adjusted/mult_comparison.doc
+dir : seeout
+(results mult_cubic are active now)
+./results/quantitative_longitudinal/adjusted/mult_comparison.doc
+dir : seeout
+
+. 
+. // Export coefficients and model diagnostics without interpretation.
+. local models "simple_uncapped simple_capped simple_logged simple_quadratic simple_cubic mult_uncapped 
+> mult_capped mult_logged mult_quadratic mult_cubic"
+
+. do "do_files/07_export_model_details.do" "`results'" "`models'"
+
+. args results models
+
+. tempname coefficients diagnostics
+
+. postfile `coefficients' str32 model str100 term double coefficient se p ci_low ci_high using "`results
+> '/coefficients.dta", replace
+
+. postfile `diagnostics' str32 model double N clusters r_squared model_F df_residual below_zero above_on
+> e using "`results'/model_diagnostics.dta", replace
+
+. foreach model of local models {
+  2.     estimates restore `model'
+  3.     matrix B = e(b)
+  4.     matrix V = e(V)
+  5.     local names : colnames B
+  6.     local j = 0
+  7.     foreach term of local names {
+  8.         local ++j
+  9.         scalar coefficient = B[1,`j']
+ 10.         scalar standard_error = sqrt(V[`j',`j'])
+ 11.         if standard_error > 0 {
+ 12.             scalar probability = 2 * ttail(e(df_r), abs(coefficient / standard_error))
+ 13.             scalar critical = invttail(e(df_r), .025)
+ 14.             post `coefficients' ("`model'") ("`term'") (coefficient) (standard_error) (probability)
+>  (coefficient-critical*standard_error) (coefficient+critical*standard_error)
+ 15.         }
+ 16.     }
+ 17.     predict double check_prediction if e(sample), xb
+ 18.     quietly count if check_prediction < 0 & !missing(check_prediction)
+ 19.     local below = r(N)
+ 20.     quietly count if check_prediction > 1 & !missing(check_prediction)
+ 21.     local above = r(N)
+ 22.     post `diagnostics' ("`model'") (e(N)) (e(N_clust)) (e(r2)) (e(F)) (e(df_r)) (`below') (`above')
+ 23.     drop check_prediction
+ 24. }
+(results simple_uncapped are active now)
+(results simple_capped are active now)
+(results simple_logged are active now)
+(results simple_quadratic are active now)
+(results simple_cubic are active now)
+(results mult_uncapped are active now)
+(results mult_capped are active now)
+(results mult_logged are active now)
+(results mult_quadratic are active now)
+(results mult_cubic are active now)
+
+. postclose `coefficients'
+
+. postclose `diagnostics'
+
+. preserve
+
+. use "`results'/coefficients.dta", clear
+
+. export delimited using "`results'/coefficients.csv", replace
+file ./results/quantitative_longitudinal/coefficients.csv saved
+
+. use "`results'/model_diagnostics.dta", clear
+
+. export delimited using "`results'/model_diagnostics.csv", replace
+file ./results/quantitative_longitudinal/model_diagnostics.csv saved
+
+. restore
+
+. 
+end of do-file
+
+. 
+. log close
+      name:  <unnamed>
+       log:  /Users/nikitaafanaskin/Documents/Personal vault/Fall_2026/EC204/EC204_CPS_Paper/logs/quanti
+> tative_longitudinal/regression_results.log
+  log type:  text
+ closed on:   1 Nov 2026, 21:02:26
+--------------------------------------------------------------------------------------------------------

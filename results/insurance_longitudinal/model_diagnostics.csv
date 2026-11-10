@@ -1,0 +1,4 @@
+model,N,clusters,r_squared,model_F,df_residual,below_zero,above_one
+own_only,26276,26141,.0010004702,24.7388,26140,0,0
+interaction_unadjusted,26276,26141,.00126669,9.8079004,26140,0,0
+interaction_adjusted,26276,26141,.010014718,3.7588425,26140,21,0

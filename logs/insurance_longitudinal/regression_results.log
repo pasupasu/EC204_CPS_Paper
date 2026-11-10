@@ -1,0 +1,528 @@
+--------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  /Users/nikitaafanaskin/Documents/Personal vault/Fall_2026/EC204/EC204_CPS_Paper/logs/insura
+> nce_longitudinal/regression_results.log
+  log type:  text
+ opened on:   1 Nov 2026, 21:02:26
+
+. capture which outreg2
+
+. if _rc ssc install outreg2
+
+. 
+. // Validate the linked sample and construct controls.
+. use "data/simple_linear_data_clean.dta", clear
+
+. isid cpsidv
+
+. assert numemps == 1 & marst == 1
+
+. assert inrange(age_t1-age, 0, 2)
+
+. assert sex == sex_t1 & race == race_t1
+
+. assert inlist(jobchange, 0, 1) & inlist(ownesi, 0, 1) & inlist(spouse_esi, 0, 1)
+
+. label variable spouse_esi "Spouse is own employer-plan policyholder"
+
+. do "do_files/00_prepare_regression_controls.do"
+
+. // Apply the intended civilian sample and construct regression controls.
+. count if occly == 9840 | indly == 9890
+  0
+
+. drop if occly == 9840 | indly == 9890
+(0 observations deleted)
+
+. assert !missing(age, race, marst, educ, health, famsize, incwage, cpi99, region, occly, indly, classwl
+> y, firmsize, year, cpsid)
+
+. assert inrange(health, 1, 5)
+
+. assert incwage >= 0 & incwage < 99999997
+
+. gen double ln_real_earnings = ln(1 + incwage * cpi99)
+
+. gen byte race_group = cond(race == 100, 1, cond(race == 200, 2, cond(race == 651, 3, 4)))
+
+. label define race_groups 1 "White" 2 "Black" 3 "Asian" 4 "Other or multiple races"
+
+. label values race_group race_groups
+
+. gen byte education_group = .
+(26,276 missing values generated)
+
+. replace education_group = 1 if inrange(educ, 2, 72)
+(1,849 real changes made)
+
+. replace education_group = 2 if educ == 73
+(6,244 real changes made)
+
+. replace education_group = 3 if inrange(educ, 80, 110)
+(6,064 real changes made)
+
+. replace education_group = 4 if educ == 111
+(7,307 real changes made)
+
+. replace education_group = 5 if inrange(educ, 123, 125)
+(4,812 real changes made)
+
+. label define education_groups 1 "Below high school" 2 "High school" 3 "Some college or associate" 4 "B
+> achelor" 5 "Graduate"
+
+. label values education_group education_groups
+
+. 
+. // Broad code ranges cover both the 2019 and 2020+ classifications.
+. gen byte occupation_group = .
+(26,276 missing values generated)
+
+. replace occupation_group = 1 if inrange(occly, 10, 3550)
+(12,361 real changes made)
+
+. replace occupation_group = 2 if inrange(occly, 3600, 4655)
+(2,410 real changes made)
+
+. replace occupation_group = 3 if inrange(occly, 4700, 4965)
+(1,901 real changes made)
+
+. replace occupation_group = 4 if inrange(occly, 5000, 5940)
+(1,181 real changes made)
+
+. replace occupation_group = 5 if inrange(occly, 6000, 6130)
+(268 real changes made)
+
+. replace occupation_group = 6 if inrange(occly, 6200, 6950)
+(2,507 real changes made)
+
+. replace occupation_group = 7 if inrange(occly, 7000, 7640)
+(1,674 real changes made)
+
+. replace occupation_group = 8 if inrange(occly, 7700, 8990)
+(1,894 real changes made)
+
+. replace occupation_group = 9 if inrange(occly, 9000, 9760)
+(2,080 real changes made)
+
+. label define occupation_group_labels 1 "Management and professional" 2 "Service" 3 "Sales" 4 "Office s
+> upport" 5 "Farming fishing forestry" 6 "Construction extraction" 7 "Installation maintenance repair" 8
+>  "Production" 9 "Transportation material moving"
+
+. label values occupation_group occupation_group_labels
+
+. gen byte industry_group = .
+(26,276 missing values generated)
+
+. replace industry_group = 1 if inrange(indly, 170, 290)
+(441 real changes made)
+
+. replace industry_group = 2 if inrange(indly, 370, 490)
+(362 real changes made)
+
+. replace industry_group = 3 if inrange(indly, 570, 690)
+(543 real changes made)
+
+. replace industry_group = 4 if inrange(indly, 770, 770)
+(3,038 real changes made)
+
+. replace industry_group = 5 if inrange(indly, 1070, 3990)
+(3,963 real changes made)
+
+. replace industry_group = 6 if inrange(indly, 4070, 4590)
+(832 real changes made)
+
+. replace industry_group = 7 if inrange(indly, 4670, 5791)
+(1,933 real changes made)
+
+. replace industry_group = 8 if inrange(indly, 6070, 6390)
+(1,663 real changes made)
+
+. replace industry_group = 9 if inrange(indly, 6470, 6781)
+(656 real changes made)
+
+. replace industry_group = 10 if inrange(indly, 6870, 7190)
+(1,803 real changes made)
+
+. replace industry_group = 11 if inrange(indly, 7270, 7790)
+(3,744 real changes made)
+
+. replace industry_group = 12 if inrange(indly, 7860, 7890)
+(1,741 real changes made)
+
+. replace industry_group = 13 if inrange(indly, 7970, 8470)
+(1,554 real changes made)
+
+. replace industry_group = 14 if inrange(indly, 8560, 8690)
+(1,027 real changes made)
+
+. replace industry_group = 15 if inrange(indly, 8770, 9290)
+(907 real changes made)
+
+. replace industry_group = 16 if inrange(indly, 9370, 9590)
+(2,069 real changes made)
+
+. label define industry_group_labels 1 "Agriculture forestry fishing" 2 "Mining" 3 "Utilities" 4 "Constr
+> uction" 5 "Manufacturing" 6 "Wholesale" 7 "Retail" 8 "Transportation warehousing" 9 "Information" 10 "
+> Finance insurance real estate" 11 "Professional business services" 12 "Education" 13 "Health social as
+> sistance" 14 "Arts accommodation food" 15 "Other services" 16 "Public administration"
+
+. label values industry_group industry_group_labels
+
+. assert !missing(race_group, education_group, occupation_group, industry_group, ln_real_earnings)
+
+. 
+end of do-file
+
+. egen long household_id = group(cpsid)
+
+. local variance "vce(cluster household_id)"
+
+. local controls "c.age##c.age i.race_group i.education_group i.health c.famsize c.ln_real_earnings i.re
+> gion i.classwly i.firmsize i.industry_group i.occupation_group i.year"
+
+. 
+. // Export the four observed insurance cells.
+. table ownesi spouse_esi, statistic(mean jobchange) statistic(frequency)
+
+-----------------------------------------------------------------------------------------
+                                          |    Spouse is own employer-plan policyholder  
+                                          |              0               1          Total
+------------------------------------------+----------------------------------------------
+Own employer-sponsored insurance (year t) |                                              
+  0                                       |                                              
+    Mean                                  |       .0919311        .0777841       .0838904
+    Frequency                             |          4,003           5,271          9,274
+  1                                       |                                              
+    Mean                                  |       .0660504        .0682085        .066698
+    Frequency                             |         11,900           5,102         17,002
+  Total                                   |                                              
+    Mean                                  |       .0725649        .0730743        .072766
+    Frequency                             |         15,903          10,373         26,276
+-----------------------------------------------------------------------------------------
+
+. preserve
+
+. collapse (count) N=jobchange (mean) jobchange_rate=jobchange age=age famsize=famsize ln_real_earnings=
+> ln_real_earnings, by(ownesi spouse_esi)
+
+. export delimited using "`results'/insurance_cells.csv", replace
+file results/insurance_longitudinal/insurance_cells.csv saved
+
+. restore
+
+. 
+. // Estimate the simple association and the unadjusted and adjusted interactions.
+. regress jobchange i.ownesi, `variance'
+
+Linear regression                               Number of obs     =     26,276
+                                                F(1, 26140)       =      24.74
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0010
+                                                Root MSE          =     .25963
+
+                      (Std. err. adjusted for 26,141 clusters in household_id)
+------------------------------------------------------------------------------
+             |               Robust
+   jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    1.ownesi |  -.0171924   .0034566    -4.97   0.000    -.0239675   -.0104173
+       _cons |   .0838904   .0028823    29.11   0.000      .078241    .0895399
+------------------------------------------------------------------------------
+
+. estimates store own_only
+
+. estimates save "`results'/own_only.ster", replace
+file results/insurance_longitudinal/own_only.ster saved
+
+. regress jobchange i.ownesi##i.spouse_esi, `variance'
+
+Linear regression                               Number of obs     =     26,276
+                                                F(3, 26140)       =       9.81
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0013
+                                                Root MSE          =     .25961
+
+                           (Std. err. adjusted for 26,141 clusters in household_id)
+-----------------------------------------------------------------------------------
+                  |               Robust
+        jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+------------------+----------------------------------------------------------------
+         1.ownesi |  -.0258806   .0051101    -5.06   0.000    -.0358967   -.0158646
+     1.spouse_esi |   -.014147   .0058799    -2.41   0.016    -.0256718   -.0026221
+                  |
+ownesi#spouse_esi |
+             1 1  |   .0163051   .0072246     2.26   0.024     .0021444    .0304658
+                  |
+            _cons |   .0919311   .0045785    20.08   0.000     .0829569    .1009052
+-----------------------------------------------------------------------------------
+
+. estimates store interaction_unadjusted
+
+. estimates save "`results'/interaction_unadjusted.ster", replace
+file results/insurance_longitudinal/interaction_unadjusted.ster saved
+
+. regress jobchange i.ownesi##i.spouse_esi `controls', `variance'
+
+Linear regression                               Number of obs     =     26,276
+                                                F(63, 26140)      =       3.76
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0100
+                                                Root MSE          =     .25876
+
+                                          (Std. err. adjusted for 26,141 clusters in household_id)
+--------------------------------------------------------------------------------------------------
+                                 |               Robust
+                       jobchange | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+---------------------------------+----------------------------------------------------------------
+                        1.ownesi |  -.0211521   .0059139    -3.58   0.000    -.0327436   -.0095606
+                    1.spouse_esi |  -.0134596   .0063574    -2.12   0.034    -.0259204   -.0009987
+                                 |
+               ownesi#spouse_esi |
+                            1 1  |   .0121709   .0076289     1.60   0.111    -.0027822     .027124
+                                 |
+                             age |  -.0071903   .0025658    -2.80   0.005    -.0122193   -.0021612
+                                 |
+                     c.age#c.age |   .0000643   .0000306     2.10   0.036     4.30e-06    .0001244
+                                 |
+                      race_group |
+                          Black  |   .0196499   .0077348     2.54   0.011     .0044893    .0348104
+                          Asian  |  -.0157202   .0055791    -2.82   0.005    -.0266556   -.0047848
+        Other or multiple races  |   .0248521   .0108954     2.28   0.023     .0034965    .0462078
+                                 |
+                 education_group |
+                    High school  |   .0203745   .0069142     2.95   0.003     .0068223    .0339267
+      Some college or associate  |   .0300806   .0073859     4.07   0.000     .0156039    .0445573
+                       Bachelor  |   .0273818   .0079002     3.47   0.001     .0118969    .0428666
+                       Graduate  |   .0378206    .008769     4.31   0.000     .0206329    .0550082
+                                 |
+                          health |
+                      very good  |    -.00041   .0038257    -0.11   0.915    -.0079086    .0070885
+                           good  |   .0046069   .0045128     1.02   0.307    -.0042385    .0134524
+                           fair  |   .0132577   .0092369     1.44   0.151    -.0048471    .0313625
+                           poor  |  -.0004845   .0214419    -0.02   0.982    -.0425119    .0415429
+                                 |
+                         famsize |  -.0006468   .0012647    -0.51   0.609    -.0031257    .0018321
+                ln_real_earnings |  -.0073785   .0028371    -2.60   0.009    -.0129394   -.0018177
+                                 |
+                          region |
+       middle atlantic division  |  -.0222419   .0083814    -2.65   0.008    -.0386699   -.0058138
+    east north central division  |   .0000656   .0083312     0.01   0.994     -.016264    .0163952
+    west north central division  |   -.016921   .0082276    -2.06   0.040    -.0330477   -.0007944
+        south atlantic division  |  -.0105172   .0076462    -1.38   0.169    -.0255041    .0044697
+    east south central division  |   -.013485   .0092279    -1.46   0.144    -.0315722    .0046022
+    west south central division  |   -.011326   .0081086    -1.40   0.162    -.0272194    .0045673
+              mountain division  |   -.002633   .0080776    -0.33   0.744    -.0184654    .0131995
+               pacific division  |  -.0190454   .0076096    -2.50   0.012    -.0339606   -.0041302
+                                 |
+                        classwly |
+    federal government employee  |  -.0175073   .0088908    -1.97   0.049    -.0349338   -.0000808
+      state government employee  |   .0034107   .0091471     0.37   0.709     -.014518    .0213395
+      local government employee  |  -.0002792   .0088463    -0.03   0.975    -.0176185    .0170601
+                                 |
+                        firmsize |
+                       10 to 24  |   .0053442   .0074038     0.72   0.470    -.0091676    .0198559
+                       25 to 99  |   .0118939   .0085727     1.39   0.165    -.0049092    .0286969
+                     100 to 499  |   .0046865   .0076024     0.62   0.538    -.0102145    .0195876
+                     500 to 999  |   .0066648   .0091978     0.72   0.469    -.0113634     .024693
+                          1000+  |  -.0057627   .0069284    -0.83   0.406    -.0193427    .0078172
+                                 |
+                  industry_group |
+                         Mining  |   .0050371   .0248685     0.20   0.839    -.0437065    .0537806
+                      Utilities  |  -.0235208   .0219447    -1.07   0.284    -.0665335    .0194919
+                   Construction  |  -.0098461   .0208295    -0.47   0.636    -.0506731    .0309809
+                  Manufacturing  |  -.0085996   .0201894    -0.43   0.670    -.0481719    .0309727
+                      Wholesale  |  -.0134799   .0215836    -0.62   0.532     -.055785    .0288252
+                         Retail  |  -.0108224   .0208363    -0.52   0.603    -.0516628     .030018
+     Transportation warehousing  |   -.009615   .0208149    -0.46   0.644    -.0504134    .0311835
+                    Information  |    .000018   .0222621     0.00   0.999     -.043617    .0436529
+  Finance insurance real estate  |  -.0080518   .0207477    -0.39   0.698    -.0487184    .0326148
+ Professional business services  |  -.0029823   .0202338    -0.15   0.883    -.0426417    .0366772
+                      Education  |   -.009496   .0212941    -0.45   0.656    -.0512335    .0322415
+       Health social assistance  |  -.0038383   .0208856    -0.18   0.854    -.0447752    .0370986
+        Arts accommodation food  |   .0095218   .0216951     0.44   0.661    -.0330018    .0520454
+                 Other services  |  -.0022534   .0217923    -0.10   0.918    -.0449676    .0404608
+          Public administration  |  -.0192185   .0210249    -0.91   0.361    -.0604285    .0219914
+                                 |
+                occupation_group |
+                        Service  |   .0025766   .0071338     0.36   0.718    -.0114061    .0165592
+                          Sales  |   .0015854   .0073475     0.22   0.829     -.012816    .0159869
+                 Office support  |   .0073417   .0085494     0.86   0.390    -.0094157     .024099
+       Farming fishing forestry  |  -.0282648   .0237544    -1.19   0.234    -.0748247     .018295
+        Construction extraction  |   .0018862   .0084093     0.22   0.823    -.0145966     .018369
+Installation maintenance repair  |  -.0018818   .0075385    -0.25   0.803    -.0166576     .012894
+                     Production  |  -.0074781     .00721    -1.04   0.300    -.0216102     .006654
+ Transportation material moving  |   .0062662   .0075192     0.83   0.405    -.0084719    .0210043
+                                 |
+                            year |
+                           2020  |  -.0079123   .0059139    -1.34   0.181    -.0195038    .0036792
+                           2021  |  -.0099626   .0058696    -1.70   0.090    -.0214673     .001542
+                           2022  |  -.0118825   .0059092    -2.01   0.044    -.0234649   -.0003002
+                           2023  |   -.011499   .0059358    -1.94   0.053    -.0231334    .0001355
+                           2024  |  -.0192165    .005803    -3.31   0.001    -.0305908   -.0078423
+                           2025  |  -.0135675   .0061204    -2.22   0.027    -.0255637   -.0015712
+                                 |
+                           _cons |   .3553468   .0616013     5.77   0.000     .2346049    .4760888
+--------------------------------------------------------------------------------------------------
+
+. estimates store interaction_adjusted
+
+. estimates save "`results'/interaction_adjusted.ster", replace
+file results/insurance_longitudinal/interaction_adjusted.ster saved
+
+. 
+. // Export model comparisons and the full coefficient/diagnostic files.
+. local models "own_only interaction_unadjusted interaction_adjusted"
+
+. local write_mode "replace"
+
+. foreach model of local models {
+  2.     estimates restore `model'
+  3.     local adjusted "No"
+  4.     if "`model'" == "interaction_adjusted" local adjusted "Yes"
+  5.     outreg2 using "`results'/insurance_comparison.doc", `write_mode' word ctitle("`model'") keep(1.
+> ownesi 1.spouse_esi 1.ownesi#1.spouse_esi) dec(6) addtext(Controls, `adjusted', SE clustering, Househo
+> ld, Weights, None)
+  6.     local write_mode "append"
+  7. }
+(results own_only are active now)
+results/insurance_longitudinal/insurance_comparison.doc
+dir : seeout
+(results interaction_unadjusted are active now)
+results/insurance_longitudinal/insurance_comparison.doc
+dir : seeout
+(results interaction_adjusted are active now)
+results/insurance_longitudinal/insurance_comparison.doc
+dir : seeout
+
+. do "do_files/07_export_model_details.do" "`results'" "`models'"
+
+. args results models
+
+. tempname coefficients diagnostics
+
+. postfile `coefficients' str32 model str100 term double coefficient se p ci_low ci_high using "`results
+> '/coefficients.dta", replace
+
+. postfile `diagnostics' str32 model double N clusters r_squared model_F df_residual below_zero above_on
+> e using "`results'/model_diagnostics.dta", replace
+
+. foreach model of local models {
+  2.     estimates restore `model'
+  3.     matrix B = e(b)
+  4.     matrix V = e(V)
+  5.     local names : colnames B
+  6.     local j = 0
+  7.     foreach term of local names {
+  8.         local ++j
+  9.         scalar coefficient = B[1,`j']
+ 10.         scalar standard_error = sqrt(V[`j',`j'])
+ 11.         if standard_error > 0 {
+ 12.             scalar probability = 2 * ttail(e(df_r), abs(coefficient / standard_error))
+ 13.             scalar critical = invttail(e(df_r), .025)
+ 14.             post `coefficients' ("`model'") ("`term'") (coefficient) (standard_error) (probability)
+>  (coefficient-critical*standard_error) (coefficient+critical*standard_error)
+ 15.         }
+ 16.     }
+ 17.     predict double check_prediction if e(sample), xb
+ 18.     quietly count if check_prediction < 0 & !missing(check_prediction)
+ 19.     local below = r(N)
+ 20.     quietly count if check_prediction > 1 & !missing(check_prediction)
+ 21.     local above = r(N)
+ 22.     post `diagnostics' ("`model'") (e(N)) (e(N_clust)) (e(r2)) (e(F)) (e(df_r)) (`below') (`above')
+ 23.     drop check_prediction
+ 24. }
+(results own_only are active now)
+(results interaction_unadjusted are active now)
+(results interaction_adjusted are active now)
+
+. postclose `coefficients'
+
+. postclose `diagnostics'
+
+. preserve
+
+. use "`results'/coefficients.dta", clear
+
+. export delimited using "`results'/coefficients.csv", replace
+file results/insurance_longitudinal/coefficients.csv saved
+
+. use "`results'/model_diagnostics.dta", clear
+
+. export delimited using "`results'/model_diagnostics.csv", replace
+file results/insurance_longitudinal/model_diagnostics.csv saved
+
+. restore
+
+. 
+end of do-file
+
+. 
+. // Estimate own-insurance contrasts by spouse coverage.
+. estimates restore interaction_adjusted
+(results interaction_adjusted are active now)
+
+. lincom 1.ownesi
+
+ ( 1)  1.ownesi = 0
+
+------------------------------------------------------------------------------
+   jobchange | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         (1) |  -.0211521   .0059139    -3.58   0.000    -.0327436   -.0095606
+------------------------------------------------------------------------------
+
+. lincom 1.ownesi + 1.ownesi#1.spouse_esi
+
+ ( 1)  1.ownesi + 1.ownesi#1.spouse_esi = 0
+
+------------------------------------------------------------------------------
+   jobchange | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         (1) |  -.0089812   .0051633    -1.74   0.082    -.0191015    .0011391
+------------------------------------------------------------------------------
+
+. lincom 1.ownesi#1.spouse_esi
+
+ ( 1)  1.ownesi#1.spouse_esi = 0
+
+------------------------------------------------------------------------------
+   jobchange | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         (1) |   .0121709   .0076289     1.60   0.111    -.0027822     .027124
+------------------------------------------------------------------------------
+
+. margins ownesi#spouse_esi, saving("`results'/adjusted_cell_predictions.dta", replace)
+
+Predictive margins                                      Number of obs = 26,276
+Model VCE: Robust
+
+Expression: Linear prediction, predict()
+
+-----------------------------------------------------------------------------------
+                  |            Delta-method
+                  |     Margin   std. err.      t    P>|t|     [95% conf. interval]
+------------------+----------------------------------------------------------------
+ownesi#spouse_esi |
+             0 0  |   .0894028    .005149    17.36   0.000     .0793105     .099495
+             0 1  |   .0759432   .0036896    20.58   0.000     .0687115     .083175
+             1 0  |   .0682507   .0023889    28.57   0.000     .0635683    .0729332
+             1 1  |    .066962   .0035884    18.66   0.000     .0599286    .0739954
+-----------------------------------------------------------------------------------
+
+. marginsplot, title("Adjusted predictions by insurance group") ytitle("Predicted probability")
+
+Variables that uniquely identify margins: ownesi spouse_esi
+
+. graph export "plots/insurance_longitudinal/adjusted_insurance_predictions.png", replace
+file /Users/nikitaafanaskin/Documents/Personal
+    vault/Fall_2026/EC204/EC204_CPS_Paper/plots/insurance_longitudinal/adjusted_insurance_predictions.
+    > png saved as PNG format
+
+. 
+. log close
+      name:  <unnamed>
+       log:  /Users/nikitaafanaskin/Documents/Personal vault/Fall_2026/EC204/EC204_CPS_Paper/logs/insura
+> nce_longitudinal/regression_results.log
+  log type:  text
+ closed on:   1 Nov 2026, 21:02:28
+--------------------------------------------------------------------------------------------------------
