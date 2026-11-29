@@ -10,7 +10,7 @@
 // IPUMS codes used below:
 //   SEX      1 = male
 //   CLASSWLY 0 = NIU, 10-14 = self-employed, 20-28 = wage/salary,
-//            26 = armed forces, 29 = unpaid family worker
+//            29 = unpaid family worker; military identified using OCCLY/INDLY
 //   NUMEMPS  0 = NIU, 1 = one, 2 = two, 3 = three or more
 //   GRPOWNLY 0 = NIU, 1 = no, 2 = yes
 //   MOOP     family medical out-of-pocket spending (dollars)
@@ -38,7 +38,8 @@ keep if sex == 1
 keep if inrange(age, 26, 64)
 
 // Wage & salary workers last year (not self-employed, not armed forces).
-keep if inrange(classwly, 20, 28) & classwly != 26
+keep if inrange(classwly, 20, 28)
+drop if occly == 9840 | indly == 9890
 
 // Employed at some point last year
 keep if numemps != 0

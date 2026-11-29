@@ -1,7 +1,20 @@
+// Export coefficients, confidence intervals, and diagnostics for stored models.
+// Arguments: results folder and a quoted list of model names.
+
 args results models
+
+*-------------------------------------------------------------------------------
+* 1. Set up output files
+*-------------------------------------------------------------------------------
+
 tempname coefficients diagnostics
 postfile `coefficients' str32 model str100 term double coefficient se p ci_low ci_high using "`results'/coefficients.dta", replace
 postfile `diagnostics' str32 model double N clusters r_squared model_F df_residual below_zero above_one using "`results'/model_diagnostics.dta", replace
+
+*-------------------------------------------------------------------------------
+* 2. Collect coefficients and model diagnostics
+*-------------------------------------------------------------------------------
+
 foreach model of local models {
     estimates restore `model'
     matrix B = e(b)
@@ -18,6 +31,8 @@ foreach model of local models {
             post `coefficients' ("`model'") ("`term'") (coefficient) (standard_error) (probability) (coefficient-critical*standard_error) (coefficient+critical*standard_error)
         }
     }
+
+    // Count linear-model predictions outside the probability range.
     predict double check_prediction if e(sample), xb
     quietly count if check_prediction < 0 & !missing(check_prediction)
     local below = r(N)
@@ -28,6 +43,11 @@ foreach model of local models {
 }
 postclose `coefficients'
 postclose `diagnostics'
+
+*-------------------------------------------------------------------------------
+* 3. Export CSV files
+*-------------------------------------------------------------------------------
+
 preserve
 use "`results'/coefficients.dta", clear
 export delimited using "`results'/coefficients.csv", replace
