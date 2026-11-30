@@ -6,15 +6,15 @@
 \ql VARIABLES\cell\qc N\cell\qc mean\cell\qc sd\cell\qc min\cell\qc max\cell\row
 \trowd\trgaph75\trleft-75\trqc\cellx2448\cellx3600\cellx4608\cellx5472\cellx6336\cellx7488
 \ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc \cell\row
-\ql age\cell\qc 109,568\cell\qc 43.30\cell\qc 10.74\cell\qc 26\cell\qc 64\cell\row
-\ql famsize\cell\qc 109,568\cell\qc 3.046\cell\qc 1.533\cell\qc 1\cell\qc 16\cell\row
-\ql jobchange\cell\qc 109,568\cell\qc 0.0934\cell\qc 0.291\cell\qc 0\cell\qc 1\cell\row
-\ql medspend\cell\qc 109,568\cell\qc 1,573\cell\qc 3,413\cell\qc 0\cell\qc 524,754\cell\row
-\ql medspend_cap\cell\qc 109,568\cell\qc 1,497\cell\qc 1,900\cell\qc 0\cell\qc 10,242\cell\row
-\ql medspend_k\cell\qc 109,568\cell\qc 1.573\cell\qc 3.413\cell\qc 0\cell\qc 524.8\cell\row
-\ql medspend_k_cap\cell\qc 109,568\cell\qc 1.497\cell\qc 1.900\cell\qc 0\cell\qc 10.24\cell\row
-\ql ln_medspend\cell\qc 109,568\cell\qc 6.345\cell\qc 1.872\cell\qc 0\cell\qc 13.17\cell\row
-\ql ln_real_earnings\cell\qc 109,568\cell\qc 10.63\cell\qc 0.764\cell\qc 0.710\cell\qc 13.94\cell\row
+\ql age\cell\qc 109,417\cell\qc 43.31\cell\qc 10.74\cell\qc 26\cell\qc 64\cell\row
+\ql famsize\cell\qc 109,417\cell\qc 3.046\cell\qc 1.533\cell\qc 1\cell\qc 16\cell\row
+\ql jobchange\cell\qc 109,417\cell\qc 0.0930\cell\qc 0.290\cell\qc 0\cell\qc 1\cell\row
+\ql medspend\cell\qc 109,417\cell\qc 1,573\cell\qc 3,415\cell\qc 0\cell\qc 524,754\cell\row
+\ql medspend_cap\cell\qc 109,417\cell\qc 1,498\cell\qc 1,900\cell\qc 0\cell\qc 10,242\cell\row
+\ql medspend_k\cell\qc 109,417\cell\qc 1.573\cell\qc 3.415\cell\qc 0\cell\qc 524.8\cell\row
+\ql medspend_k_cap\cell\qc 109,417\cell\qc 1.498\cell\qc 1.900\cell\qc 0\cell\qc 10.24\cell\row
+\ql ln_medspend\cell\qc 109,417\cell\qc 6.345\cell\qc 1.872\cell\qc 0\cell\qc 13.17\cell\row
+\ql ln_real_earnings\cell\qc 109,417\cell\qc 10.63\cell\qc 0.764\cell\qc 0.710\cell\qc 13.94\cell\row
 \trowd\trgaph75\trleft-75\trqc\trbrdrb\brdrs\clbrdrb\brdrs\cellx2448\clbrdrb\brdrs\cellx3600\clbrdrb\brdrs\cellx4608\clbrdrb\brdrs\cellx5472\clbrdrb\brdrs\cellx6336\clbrdrb\brdrs\cellx7488
 \ql \cell\qc \cell\qc \cell\qc \cell\qc \cell\qc \cell\row
 }

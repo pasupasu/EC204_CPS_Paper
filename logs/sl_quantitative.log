@@ -1,8 +1,8 @@
---------------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- opened on:   1 Nov 2026, 15:39:08
+ opened on:  30 Nov 2026, 11:42:35
 
 . 
 . local raw   "data/raw.dta"
@@ -27,8 +27,14 @@
 
 . 
 . // Wage & salary workers last year (not self-employed, not armed forces).
-. keep if inrange(classwly, 20, 28) & classwly != 26
+. keep if inrange(classwly, 20, 28)
 (68,560 observations deleted)
+
+. drop if occly == 9840 | indly == 9890
+(2,196 observations deleted)
+
+. drop if popstat == 2
+(790 observations deleted)
 
 . 
 . // Employed at some point last year
@@ -38,7 +44,7 @@
 . 
 . // Policyholders of their own employer coverage
 . keep if grpownly == 2
-(81,533 observations deleted)
+(78,969 observations deleted)
 
 . 
 . // Keep each person's first appearance (people can be in two consecutive ASECs)
@@ -48,7 +54,7 @@
 . isid cpsidp year
 
 . bysort cpsidp (year): keep if _n == 1
-(30,224 observations deleted)
+(30,179 observations deleted)
 
 . isid cpsidp
 
@@ -58,15 +64,28 @@
 . *-------------------------------------------------------------------------------
 . // JobChange: 1 if two or more employers, 0 if exactly one
 . gen byte jobchange = .
-(109,794 missing values generated)
+(109,417 missing values generated)
 
 . replace jobchange = 1 if numemps >= 2 & numemps < .
-(10,259 real changes made)
+(10,176 real changes made)
 
 . replace jobchange = 0 if numemps == 1
-(99,535 real changes made)
+(99,241 real changes made)
 
 . label variable jobchange "Two or more employers last year"
+
+. 
+. *-------------------------------------------------------------------------------
+. * 2. Create spousal insurance ownership metric
+. *-------------------------------------------------------------------------------
+. recode grpownly_sp (0 = 0 "No spouse") (1 = 1 "Spouse does not own insurance") (2 = 2 
+> "Spouse owns insurance"), gen(spouse_esi)
+(0 differences between grpownly_sp and spouse_esi)
+
+. replace spouse_esi = 0 if missing(spouse_esi)
+(31,075 real changes made)
+
+. label variable spouse_esi "Wife owns employer-sponsored insurance"
 
 . 
 . *-------------------------------------------------------------------------------
@@ -93,18 +112,18 @@
       Percentiles      Smallest
  1%            0              0
  5%       19.692              0
-10%        70.84              0       Obs             109,794
-25%        260.8              0       Sum of wgt.     109,794
+10%        70.84              0       Obs             109,417
+25%        260.8              0       Sum of wgt.     109,417
 
-50%       768.15                      Mean           1571.839
-                        Largest       Std. dev.      3411.485
+50%       768.75                      Mean           1572.924
+                        Largest       Std. dev.      3414.723
 75%         1989       137585.8
-90%       3876.3       137852.9       Variance       1.16e+07
-95%         5470         517775       Skewness       69.84267
-99%        10242       524754.5       Kurtosis       9949.257
+90%       3876.3       137852.9       Variance       1.17e+07
+95%         5470         517775       Skewness       69.87674
+99%        10242       524754.5       Kurtosis        9945.59
 
 . count if medspend == 0
-  4,351
+  4,336
 
 . tabstat medspend, statistics(p90 p95 p99 max) by(year)
 
@@ -116,9 +135,9 @@ Group variable: year (survey year)
     2019 |      3978    5502.9   10077.6  137585.8
     2020 |    4042.4    5672.4  10523.28     64548
     2021 |    3735.2    5280.8   10239.6   80757.6
-    2022 |   3769.95    5350.5    9950.7  100921.5
-    2023 |    3698.5   5212.04     10242  109048.3
-    2024 |      3829   5497.35   9982.75     84785
+    2022 |   3782.25    5350.5    9950.7  100921.5
+    2023 |    3698.5   5229.11     10242  109048.3
+    2024 |      3829  5473.282    9900.7     84785
     2025 |    3876.3    5416.2   10726.2    112572
     2026 |    4084.3    5583.6  10417.55  524754.5
 ---------+----------------------------------------
@@ -136,7 +155,7 @@ Group variable: year (survey year)
 99th percentile cap:  10242.00
 
 . count if medspend > `cap'
-  1,096
+  1,093
 
 . 
 . gen double medspend_cap = min(medspend, `cap')
@@ -183,15 +202,15 @@ Group variable: year (survey year)
       Percentiles      Smallest
  1%            0              0
  5%      .019692              0
-10%       .07084              0       Obs             109,794
-25%        .2608              0       Sum of wgt.     109,794
+10%       .07084              0       Obs             109,417
+25%        .2608              0       Sum of wgt.     109,417
 
-50%       .76815                      Mean           1.571839
-                        Largest       Std. dev.      3.411485
+50%       .76875                      Mean           1.572924
+                        Largest       Std. dev.      3.414723
 75%        1.989       137.5858
-90%       3.8763       137.8529       Variance       11.63823
-95%         5.47        517.775       Skewness       69.84267
-99%       10.242       524.7545       Kurtosis       9949.257
+90%       3.8763       137.8529       Variance       11.66033
+95%         5.47        517.775       Skewness       69.87674
+99%       10.242       524.7545       Kurtosis        9945.59
 
      Medical spending, capped at p99 (thousands of 1999
                              $)
@@ -199,30 +218,30 @@ Group variable: year (survey year)
       Percentiles      Smallest
  1%            0              0
  5%      .019692              0
-10%       .07084              0       Obs             109,794
-25%        .2608              0       Sum of wgt.     109,794
+10%       .07084              0       Obs             109,417
+25%        .2608              0       Sum of wgt.     109,417
 
-50%       .76815                      Mean           1.496529
-                        Largest       Std. dev.      1.899578
+50%       .76875                      Mean           1.497574
+                        Largest       Std. dev.      1.900163
 75%        1.989         10.242
-90%       3.8763         10.242       Variance       3.608395
-95%         5.47         10.242       Skewness       2.275246
-99%       10.242         10.242       Kurtosis       8.908145
+90%       3.8763         10.242       Variance       3.610618
+95%         5.47         10.242       Skewness       2.274046
+99%       10.242         10.242       Kurtosis       8.901141
 
           Log of one plus medical spending (1999 $)
 -------------------------------------------------------------
       Percentiles      Smallest
  1%            0              0
  5%     3.029747              0
-10%     4.274441              0       Obs             109,794
-25%     5.567581              0       Sum of wgt.     109,794
+10%     4.274441              0       Obs             109,417
+25%     5.567581              0       Sum of wgt.     109,417
 
-50%     6.645286                      Mean           6.344412
-                        Largest       Std. dev.      1.871686
+50%     6.646066                      Mean           6.345393
+                        Largest       Std. dev.      1.871704
 75%      7.59589       11.83201
-90%     8.262894       11.83395       Variance       3.503208
-95%     8.607217        13.1573       Skewness      -1.493757
-99%      9.23435       13.17069       Kurtosis       6.081775
+90%     8.262894       11.83395       Variance       3.503278
+95%     8.607217        13.1573       Skewness      -1.494684
+99%      9.23435       13.17069       Kurtosis       6.084629
 
 . 
 . // Summarize results for each regressor, ordered by jobchange
@@ -233,24 +252,24 @@ Group variable: jobchange (Two or more employers last year)
 
 jobchange |  medspe~k  me~k_cap  ln_med~d
 ----------+------------------------------
-        0 |     99535     99535     99535
-          |  1.562922  1.490624   6.34335
-          |  3.095527  1.890502  1.868443
+        0 |     99241     99241     99241
+          |  1.564206  1.491727  6.344295
+          |   3.09884  1.891451   1.86845
 ----------+------------------------------
-        1 |     10259     10259     10259
-          |  1.658358  1.553816  6.354716
-          |  5.619616  1.984661  1.902919
+        1 |     10176     10176     10176
+          |  1.657954   1.55459  6.356099
+          |  5.632159  1.982314   1.90321
 ----------+------------------------------
-    Total |    109794    109794    109794
-          |  1.571839  1.496529  6.344412
-          |  3.411485  1.899578  1.871686
+    Total |    109417    109417    109417
+          |  1.572924  1.497574  6.345393
+          |  3.414723  1.900163  1.871704
 -----------------------------------------
 
 . 
 . // Convert existing variables to ideal types before storing
 . compress
   variable uhrsworkly was int now byte
-  (109,794 bytes saved)
+  (109,417 bytes saved)
 
 . save "`clean'", replace
 file data/sl_quantitative_clean.dta saved
@@ -260,5 +279,5 @@ file data/sl_quantitative_clean.dta saved
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- closed on:   1 Nov 2026, 15:39:09
---------------------------------------------------------------------------------------------------------------------------------------------------
+ closed on:  30 Nov 2026, 11:42:37
+----------------------------------------------------------------------------------------

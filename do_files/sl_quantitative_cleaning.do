@@ -40,6 +40,7 @@ keep if inrange(age, 26, 64)
 // Wage & salary workers last year (not self-employed, not armed forces).
 keep if inrange(classwly, 20, 28)
 drop if occly == 9840 | indly == 9890
+drop if popstat == 2
 
 // Employed at some point last year
 keep if numemps != 0
@@ -61,6 +62,13 @@ gen byte jobchange = .
 replace jobchange = 1 if numemps >= 2 & numemps < .
 replace jobchange = 0 if numemps == 1
 label variable jobchange "Two or more employers last year"
+
+*-------------------------------------------------------------------------------
+* 2. Create spousal insurance ownership metric
+*-------------------------------------------------------------------------------
+recode grpownly_sp (0 = 0 "No spouse") (1 = 1 "Spouse does not own insurance") (2 = 2 "Spouse owns insurance"), gen(spouse_esi)
+replace spouse_esi = 0 if missing(spouse_esi)
+label variable spouse_esi "Wife owns employer-sponsored insurance"
 
 *-------------------------------------------------------------------------------
 * 3. Create x

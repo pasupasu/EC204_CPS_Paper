@@ -3,19 +3,19 @@ VARIABLES	uncapped	capped	logged	quadratic	cubic
 					
 medspend_k	0.000678**				
 	(0.000345)				
-medspend_k_cap		0.001474***		-0.000020	-0.001760
-		(0.000482)		(0.001202)	(0.002463)
-ln_medspend			0.000290		
+medspend_k_cap		0.001469***		0.000026	-0.001785
+		(0.000481)		(0.001202)	(0.002460)
+ln_medspend			0.000284		
 			(0.000480)		
-c.medspend_k_cap#c.medspend_k_cap				0.000204	0.000808
-				(0.000154)	(0.000771)
-c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap					-0.000046
+c.medspend_k_cap#c.medspend_k_cap				0.000197	0.000826
+				(0.000154)	(0.000770)
+c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap					-0.000048
 					(0.000058)
-Constant	0.092292***	0.091151***	0.091520***	0.092193***	0.092880***
-	(0.001030)	(0.001125)	(0.003169)	(0.001357)	(0.001600)
+Constant	0.091935***	0.090803***	0.091198***	0.091809***	0.092525***
+	(0.001029)	(0.001124)	(0.003167)	(0.001355)	(0.001599)
 					
-Observations	109,568	109,568	109,568	109,568	109,568
-R-squared	0.000063	0.000093	0.000003	0.000110	0.000116
+Observations	109,417	109,417	109,417	109,417	109,417
+R-squared	0.000064	0.000092	0.000003	0.000109	0.000115
 Controls	None	None	None	None	None
 SE clustering	Household	Household	Household	Household	Household
 Weights	None	None	None	None	None
