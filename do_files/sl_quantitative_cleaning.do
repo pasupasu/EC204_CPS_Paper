@@ -66,9 +66,12 @@ label variable jobchange "Two or more employers last year"
 *-------------------------------------------------------------------------------
 * 2. Create spousal insurance ownership metric
 *-------------------------------------------------------------------------------
-recode grpownly_sp (0 = 0 "No spouse") (1 = 1 "Spouse does not own insurance") (2 = 2 "Spouse owns insurance"), gen(spouse_esi)
-replace spouse_esi = 0 if missing(spouse_esi)
-label variable spouse_esi "Wife owns employer-sponsored insurance"
+gen byte spouse_esi = 0
+replace spouse_esi = 1 if marst == 1 & sploc > 0 & inlist(grpownly_sp, 0, 1)
+replace spouse_esi = 2 if marst == 1 & sploc > 0 & grpownly_sp == 2
+label define spouse_esi_lbl 0 "No spouse present" 1 "Spouse, no own plan" 2 "Spouse owns plan"
+label values spouse_esi spouse_esi_lbl
+label variable spouse_esi "Spouse's own employer coverage"
 
 *-------------------------------------------------------------------------------
 * 3. Create x
