@@ -2,7 +2,7 @@
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- opened on:  30 Nov 2026, 11:42:35
+ opened on:   1 Dec 2026, 15:56:41
 
 . 
 . local raw   "data/raw.dta"
@@ -78,14 +78,20 @@
 . *-------------------------------------------------------------------------------
 . * 2. Create spousal insurance ownership metric
 . *-------------------------------------------------------------------------------
-. recode grpownly_sp (0 = 0 "No spouse") (1 = 1 "Spouse does not own insurance") (2 = 2 
-> "Spouse owns insurance"), gen(spouse_esi)
-(0 differences between grpownly_sp and spouse_esi)
+. gen byte spouse_esi = 0
 
-. replace spouse_esi = 0 if missing(spouse_esi)
-(31,075 real changes made)
+. replace spouse_esi = 1 if marst == 1 & sploc > 0 & inlist(grpownly_sp, 0, 1)
+(47,486 real changes made)
 
-. label variable spouse_esi "Wife owns employer-sponsored insurance"
+. replace spouse_esi = 2 if marst == 1 & sploc > 0 & grpownly_sp == 2
+(20,730 real changes made)
+
+. label define spouse_esi_lbl 0 "No spouse present" 1 "Spouse, no own plan" 2 "Spouse ow
+> ns plan"
+
+. label values spouse_esi spouse_esi_lbl
+
+. label variable spouse_esi "Spouse's own employer coverage"
 
 . 
 . *-------------------------------------------------------------------------------
@@ -279,5 +285,5 @@ file data/sl_quantitative_clean.dta saved
       name:  <unnamed>
        log:  /Users/pasutalur/Documents/EC204/EC204_CPS_Paper/logs/sl_quantitative.log
   log type:  text
- closed on:  30 Nov 2026, 11:42:37
+ closed on:   1 Dec 2026, 15:56:42
 ----------------------------------------------------------------------------------------
