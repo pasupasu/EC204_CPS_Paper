@@ -1,8 +1,12 @@
 * Indicators for the paper models. Run after the shared controls and spending cap.
-assert inrange(marst, 1, 6) & inrange(grpdeply, 1, 2)
-cap gen byte married = inlist(marst, 1, 2)
-label variable married "Married, spouse present or absent"
-cap gen byte dependent_coverage = grpdeply == 2
+* ASEC employer counts refer to the prior calendar year.
+assert !missing(year)
+gen byte covid_period = year - 1 >= 2020
+label variable covid_period "Reference year 2020 onward"
+
+assert inlist(spouse_esi, 0, 1, 2) | missing(spouse_esi)
+gen byte spouse_no_plan = spouse_esi == 1 if !missing(spouse_esi)
+gen byte spouse_owns_plan = spouse_esi == 2 if !missing(spouse_esi)
 
 assert inrange(race_group, 1, 4)
 cap gen byte black = race_group == 2
@@ -21,7 +25,8 @@ cap gen byte good_health = health == 3
 cap gen byte fair_health = health == 4
 cap gen byte poor_health = health == 5
 
-cap gen double medspend_k_cap_grpdeply = medspend_k_cap * dependent_coverage
+gen double spend_x_spouse_no_plan = medspend_k_cap * spouse_no_plan
+gen double spend_x_spouse_owns_plan = medspend_k_cap * spouse_owns_plan
 cap gen double medspend_k_cap_health_very_good = medspend_k_cap * very_good_health
 cap gen double medspend_k_cap_health_good = medspend_k_cap * good_health
 cap gen double medspend_k_cap_health_fair = medspend_k_cap * fair_health

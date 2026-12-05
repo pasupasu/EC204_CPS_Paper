@@ -6,11 +6,12 @@ capture which outreg
 if _rc ssc install outreg
 use "data/sl_quantitative_clean.dta", clear
 do "do_files/00_prepare_regression_controls.do"
+replace spouse_esi = . if marst == 1 & sploc == 0
 do "do_files/prepare_cross_sectional_indicators.do"
 local format "se bdec(6) starloc(1) starlevels(10 5 1) summstat(N \ r2) summdec(0 6) nodisplay"
 local spend medspend_k_cap
 local square c.medspend_k_cap#c.medspend_k_cap
-local displayed_controls age c.age#c.age black asian other_race married high_school some_college bachelor graduate very_good_health good_health fair_health poor_health famsize dependent_coverage
+local displayed_controls age c.age#c.age black asian other_race high_school some_college bachelor graduate very_good_health good_health fair_health poor_health famsize spouse_no_plan spouse_owns_plan covid_period
 local health_slopes medspend_k_cap_health_very_good medspend_k_cap_health_good medspend_k_cap_health_fair medspend_k_cap_health_poor
 
 tempfile linear quadratic interactions
@@ -24,8 +25,8 @@ outreg, `format' keep(`spend' `square' _cons)
 estimates use "`models'/adjusted/mult_quadratic.ster"
 outreg using "`quadratic'.tex", merge `format' keep(`spend' `square' `displayed_controls' _cons) tex fragment replace
 
-estimates use "`models'/adjusted/mult_dependent.ster"
-outreg, `format' keep(`spend' `displayed_controls' medspend_k_cap_grpdeply _cons)
+estimates use "`models'/adjusted/mult_spouse.ster"
+outreg, `format' keep(`spend' `displayed_controls' spend_x_spouse_no_plan spend_x_spouse_owns_plan _cons)
 estimates use "`models'/adjusted/mult_health.ster"
 outreg using "`interactions'.tex", merge `format' keep(`spend' `displayed_controls' `health_slopes' _cons) tex fragment replace
 
@@ -75,8 +76,7 @@ forvalues panel = 1/3 {
             if strpos("`term'", "^2") local name "R-squared"
             local name = subinstr("`name'", "_", "\_", .)
             if "`name'" == "Observations" {
-                local left_years = cond(`first' <= 2, "No", "Yes")
-                file write `dst' "\noalign{\vskip 5pt}" _n "Year indicators & `left_years' & Yes`br'*" _n
+                file write `dst' "\noalign{\vskip 5pt}" _n
             }
             if "`term'" != "" & !inlist("`name'", "Observations", "R-squared") local cells = substr(`"`cells'"',1,strlen(`"`cells'"')-2)+"`br'*"
             file write `dst' `"`name' `cells'"' _n
@@ -89,8 +89,8 @@ forvalues panel = 1/3 {
         "\multicolumn{3}{r@{}}{Household-clustered standard errors in parentheses}`br'*" _n ///
         "\multicolumn{3}{r@{}}{*** \(p<0.01\), ** \(p<0.05\), * \(p<0.1\)}`br'" _n ///
         "\multicolumn{3}{r@{}}{\footnotesize Spending is in thousands of 1999 dollars, capped at the 99th percentile.}`br'" _n ///
-        "\multicolumn{3}{r@{}}{\footnotesize Reference groups: White, below high school, excellent health and no dependent coverage.}`br'" _n ///
-        "\multicolumn{3}{r@{}}{\footnotesize Married includes spouse present or absent. Separated respondents are in the comparison group.}`br'" _n ///
+        "\multicolumn{3}{r@{}}{\footnotesize Reference groups: White, below high school, excellent health and no married spouse present.}`br'" _n ///
+        "\multicolumn{3}{r@{}}{\footnotesize Spouse coverage indicates ownership of an employer plan in the prior year.}`br'" _n ///
         "\end{longtable}" _n
 }
 file write `dst' "\endgroup" _n

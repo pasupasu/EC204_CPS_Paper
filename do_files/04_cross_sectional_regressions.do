@@ -40,9 +40,11 @@ replace medspend_cap = min(medspend, r(r1))
 replace medspend_k_cap = medspend_cap / 1000
 
 assert !missing(medspend, medspend_k, medspend_k_cap, ln_medspend)
+// A spouse is reported present but cannot be linked to an insurance response.
+replace spouse_esi = . if marst == 1 & sploc == 0
 egen long household_id = group(cpsid)
 do "do_files/prepare_cross_sectional_indicators.do"
-local controls "c.age##c.age black asian other_race married high_school some_college bachelor graduate very_good_health good_health fair_health poor_health c.famsize dependent_coverage i.year"
+local controls "c.age##c.age black asian other_race high_school some_college bachelor graduate very_good_health good_health fair_health poor_health c.famsize spouse_no_plan spouse_owns_plan covid_period"
 local health_slopes "medspend_k_cap_health_very_good medspend_k_cap_health_good medspend_k_cap_health_fair medspend_k_cap_health_poor"
 local robustness "`controls' c.ln_real_earnings i.region i.classwly i.firmsize i.industry_group i.occupation_group"
 local variance "vce(cluster household_id)"
@@ -59,7 +61,7 @@ local forms "uncapped capped logged quadratic cubic"
 
 local summary "jobchange medspend medspend_cap medspend_k medspend_k_cap ln_medspend age famsize ln_real_earnings"
 tabstat `summary', statistics(n mean p50 sd min max) columns(statistics)
-foreach variable in race_group married education_group health region classwly firmsize industry_group occupation_group grpdeply year {
+foreach variable in race_group education_group health region classwly firmsize industry_group occupation_group spouse_esi year {
     tabulate `variable'
 }
 outreg2 using "`results'/descriptive/descriptive_statistics.doc", replace word sum(log) keep(`summary')
@@ -133,10 +135,12 @@ regress jobchange `cubic' `controls', `variance'
 estimates store mult_cubic
 estimates save "`results'/adjusted/mult_cubic.ster", replace
 
-// Does the spending slope differ for workers who had coverage as a dependent?
-regress jobchange c.medspend_k_cap medspend_k_cap_grpdeply `controls', `variance'
-estimates store mult_dependent
-estimates save "`results'/adjusted/mult_dependent.ster", replace
+// Does the spending slope differ for workers by spouse plan ownership?
+regress jobchange c.medspend_k_cap spend_x_spouse_no_plan spend_x_spouse_owns_plan `controls', `variance'
+test spend_x_spouse_no_plan spend_x_spouse_owns_plan
+test spend_x_spouse_no_plan = spend_x_spouse_owns_plan
+estimates store mult_spouse
+estimates save "`results'/adjusted/mult_spouse.ster", replace
 
 // Does the spending slope differ across self-reported health categories?
 regress jobchange c.medspend_k_cap `health_slopes' `controls', `variance'
@@ -157,9 +161,9 @@ regress jobchange `quadratic' `robustness', `variance'
 estimates store robust_quadratic
 estimates save "`results'/robustness/robust_quadratic.ster", replace
 
-regress jobchange c.medspend_k_cap medspend_k_cap_grpdeply `robustness', `variance'
-estimates store robust_dependent
-estimates save "`results'/robustness/robust_dependent.ster", replace
+regress jobchange c.medspend_k_cap spend_x_spouse_no_plan spend_x_spouse_owns_plan `robustness', `variance'
+estimates store robust_spouse
+estimates save "`results'/robustness/robust_spouse.ster", replace
 
 regress jobchange c.medspend_k_cap `health_slopes' `robustness', `variance'
 estimates store robust_health
@@ -188,7 +192,7 @@ foreach specification in simple mult {
     if "`specification'" == "mult" local folder "adjusted"
     local write_mode "replace"
     local adjusted "None"
-    if "`specification'" == "mult" local adjusted "Demographics + health + family + dependent coverage + year"
+    if "`specification'" == "mult" local adjusted "Demographics + health + family + spouse plan ownership + COVID period"
     foreach form of local forms {
         estimates restore `specification'_`form'
         outreg2 using "`results'/`folder'/`specification'_comparison.doc", `write_mode' word ctitle("`form'") keep(medspend_k medspend_k_cap ln_medspend c.medspend_k_cap#c.medspend_k_cap c.medspend_k_cap#c.medspend_k_cap#c.medspend_k_cap) dec(6) addtext(Controls, `adjusted', SE clustering, Household, Weights, None)
@@ -200,7 +204,7 @@ local models "simple_uncapped simple_capped simple_logged simple_quadratic simpl
 do "do_files/07_export_model_details.do" "`results'" "`models'"
 
 // Export the main and expanded specifications together for comparison.
-local checks "mult_capped robust_capped mult_quadratic robust_quadratic mult_dependent robust_dependent mult_health robust_health"
+local checks "mult_capped robust_capped mult_quadratic robust_quadratic mult_spouse robust_spouse mult_health robust_health"
 do "do_files/07_export_model_details.do" "`results'/robustness" "`checks'"
 
 log close
