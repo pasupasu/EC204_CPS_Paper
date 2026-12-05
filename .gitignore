@@ -7,3 +7,5 @@ data/sl_quantitative_raw.dta
 /data/
 *.dta
 .DS_Store
+
+/paper_output/
